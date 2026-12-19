@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy - ConvoSphere</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; margin: 0; background: #050505; color: #f1f5f9; }
+    .container { max-width: 920px; margin: 0 auto; padding: 2rem; }
+    .panel { background: #111; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 2.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+    h1 { color: #fff; border-bottom: 2px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem; margin-bottom: 1.5rem; }
+    h2 { color: #e50914; margin-top: 2rem; }
+    h3 { color: #fff; margin-top: 1.5rem; }
+    p, li { color: #cbd5e1; }
+    a { color: #0aa0ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .highlight-box { background: rgba(229,9,20,0.1); border-left: 4px solid #e50914; padding: 1rem; margin: 1.5rem 0; border-radius: 0 4px 4px 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; color: #cbd5e1; }
+    th, td { border: 1px solid rgba(255,255,255,0.1); padding: 0.8rem; text-align: left; vertical-align: top; }
+    th { color: #fff; background: rgba(255,255,255,0.04); }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="panel">
+      <h1>Privacy Policy</h1>
+      <p><em>Last Updated: August 23, 2026</em></p>
+      <p>ConvoSphere is a messaging, calling, stories, communities, channels, broadcasts, and shared media app. This policy explains what we collect, why we collect it, how blocking and reporting work, and how to request access or deletion.</p>
+
+      <h2>1. Information We Collect</h2>
+      <table>
+        <thead>
+          <tr><th>Category</th><th>Examples</th><th>Primary purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Account and contact information</td><td>Email address, verified mobile number, username, display name, avatar, ConvoNumber, profile bio, language, public encryption key, device keys, contact key verifications, Supabase authentication identifiers, email and phone verification state and timestamps, Terms of Service acceptance timestamp, Privacy Policy acceptance timestamp, and enrollment completion timestamp.</td><td>Account creation, verified enrollment, ConvoNumber issuance, discovery, profile display, authentication, abuse prevention, and demonstrating acceptance of the Terms of Service and Privacy Policy.</td></tr>
+          <tr><td>User content</td><td>Messages, replies, edits, reactions, polls, shared contacts, stories, story privacy audiences, story views, captions, files, photos, videos, audio notes, transcripts, media sync URLs, communities, channels, broadcast lists, stickers, GIFs, starred messages, pinned chats, chat preferences, locally queued offline messages, resumable upload queue data, thumbnails, media processing status, resend receipts, and message search results. Search terms are processed for retrieval and are not stored as a separate search history.</td><td>Deliver messaging, media sharing, stories, communities, channels, broadcasts, collaboration, conversation history, offline retry, file scanning, and media processing.</td></tr>
+          <tr><td>Calling and media state</td><td>Call session records, call signaling payloads, active call status, shared playback state, canvas strokes, camera and microphone state, and screen-share state.</td><td>Route voice/video calls, sync media rooms, and support real-time collaboration.</td></tr>
+          <tr><td>Relationships and safety</td><td>Friends, friend requests, blocks, reports, report reasons, moderation status, abuse audit logs, spam scoring signals, appeals, and block-evasion signals.</td><td>Manage connections, enforce blocks, review abuse reports, protect users.</td></tr>
+          <tr><td>Device and app data</td><td>Session tokens, linked-device QR login request state, push notification endpoints, user agent on subscriptions, read/delivery status, settings, chat preferences, local cache preferences, IndexedDB offline queue state, media quota usage, offline outbox status, retry attempts, pinned/starred preferences, and feature interaction state.</td><td>Keep sessions active, approve linked web sessions, send notifications, sync settings, personalize the app, and improve reliability.</td></tr>
+          <tr><td>Analytics and diagnostics</td><td>PostHog product analytics when configured, including account ID, email, display name, page activity, and feature activity. GlitchTip/Sentry diagnostics when configured, including account context, release, environment, error details, stack traces, and security policy violations after token scrubbing.</td><td>Understand product usage, monitor security, diagnose crashes, and troubleshoot production issues.</td></tr>
+          <tr><td>Connected services</td><td>Google sign-in identifiers, YouTube access tokens if you connect YouTube, YouTube library metadata you choose to load, and encrypted Google Drive backup files if you upload a backup.</td><td>Authenticate, show YouTube items you choose to share or co-watch, and store passphrase-encrypted cloud backups.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>2. How We Use Information</h2>
+      <ul>
+        <li>Verify your email address and mobile number, record your acceptance of the Terms of Service and Privacy Policy, complete account enrollment, and issue a ConvoNumber only after these steps are complete.</li>
+        <li>Provide core app functionality including messages, media, calls, stories, story audiences, communities, channels, broadcast lists, stickers, GIFs, message search, starred messages, pinned chats, friends, push notifications, chat preferences, device-key verification, and settings.</li>
+        <li>Protect users through rate limits, moderation reports, blocks, abuse investigation, and account deletion workflows.</li>
+        <li>Maintain reliability with delivery/read receipts, durable offline queues, resumable media uploads, retry states, media progress, local cache controls, file scanning, retention cleanup, and backup options.</li>
+        <li>Comply with legal, platform, and safety obligations.</li>
+      </ul>
+      <p><strong>We do not sell personal information and we do not use messaging content for third-party advertising.</strong></p>
+
+      <h2>3. Sharing and Third Parties</h2>
+      <p>We share data only as needed to operate the app, comply with law, protect users, use service providers, or when you connect a third-party service. Supabase processes application data for the backend, authentication, short-lived linked-device QR login requests, verified email and mobile enrollment records, and dedicated application tables including users, chats, chat members, chat preferences, messages, reactions, media assets, friends, blocks, stories, story views, device keys, key-change events, contact key verifications, starred messages, calls, reports, moderation appeals and signals, audit logs, rate-limit buckets, security drills and events, and settings. Our configured SMS provider processes your verified mobile number and the verification message needed to confirm a phone-number change; it is used only to deliver the verification code and does not receive your message content. Socket.IO may process realtime connection metadata for live collaboration and message invalidation. QR images and QR scanning are handled in the client, so camera frames used for linked-device login are not uploaded to a QR service. React Hook Form, Zod, and @hookform/resolvers validate forms locally in the browser and do not add a data processor. PostHog may process analytics data when configured. GlitchTip/Sentry may process diagnostics data when configured. If you use Google, YouTube, or Google Drive features, Google data is handled under the <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google Privacy Policy</a> and the YouTube API Services terms. Google and YouTube access and refresh tokens are retained only for the connected-service flow and are not included in public user profiles or shared with other users.</p>
+
+      <h2>4. Blocking, Reporting, and Moderation</h2>
+      <ul>
+        <li>When you block someone, they are removed from your friend list and cannot find you in search, send friend requests, message you, call you, or sync direct media rooms with you.</li>
+        <li>Reports may include the reported account, chat, message, story, category, details you provide, and timestamps so the safety team can review context.</li>
+        <li>Reported users are not notified by the report submission itself.</li>
+        <li>We may retain reports and related metadata for safety, legal, and abuse-prevention purposes even if an account is later deleted.</li>
+      </ul>
+
+      <h2>5. Retention</h2>
+      <p>Messages, media metadata, stories, story audiences, story views, communities, channels, broadcast lists, starred messages, pinned chats, chat preferences, device-key records, contact key verifications, verified mobile number, email and phone verification state and timestamps, Terms of Service acceptance timestamp, Privacy Policy acceptance timestamp, enrollment completion timestamp, settings, friendships, blocks, reports, and call history are retained while your account is active unless you delete content or request deletion. Linked-device QR login requests are short-lived and expire quickly if not approved. Local offline queues, local cache, and resumable upload data are stored in the browser and can be cleared by the user or the app after delivery. Stories may expire from the user experience, but report and safety records may be retained when necessary. Push subscriptions and block records are removed when your account is deleted.</p>
+
+      <div id="data-deletion" class="highlight-box">
+        <h2>6. Access, Deletion, and Revoking Access</h2>
+        <p>You can delete your account inside the app from Settings. Account deletion removes active sessions, verified mobile number, verification and acceptance records, settings, friendships, pending requests, blocks, push subscriptions, and stories, then anonymizes the user profile so past conversation records do not point to an active identity.</p>
+        <ol>
+          <li>To revoke Google or YouTube access, go to <a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">Google Account Security Settings</a>.</li>
+          <li>Find ConvoSphere under third-party apps and remove access.</li>
+          <li>For account access, export, correction, or deletion questions, contact <strong>support@convosphere.app</strong>.</li>
+        </ol>
+      </div>
+
+      <h2>7. Security</h2>
+      <p>ConvoSphere uses session tokens, backend authorization checks, short-lived linked-device QR login approvals, verified email and phone confirmation before account enrollment, block enforcement, upload validation, optional local encryption keys, passphrase-encrypted Google Drive backups, and diagnostics scrubbing for GlitchTip/Sentry events. No system is perfectly secure, so please report suspected issues to <strong>security@convosphere.app</strong>.</p>
+
+      <h2>8. Store Data Disclosures</h2>
+      <p>For Apple App Store privacy labels and Google Play Data safety declarations, see <a href="/store-data-disclosures.html">ConvoSphere Store Data Disclosures</a>.</p>
+
+      <h2>9. Contact Us</h2>
+      <p>Questions about this policy can be sent to <strong>support@convosphere.app</strong>.</p>
+    </section>
+  </main>
+</body>
+</html>

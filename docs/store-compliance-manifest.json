@@ -1,0 +1,284 @@
+{
+  "lastReviewed": "2026-10-04",
+  "reviewCadenceDays": 90,
+  "officialSources": {
+    "appleAppPrivacy": "https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/",
+    "applePrivacyDataTypes": "https://developer.apple.com/help/app-store-connect/reference/app-privacy-data-types/",
+    "googlePlayDataSafety": "https://support.google.com/googleplay/android-developer/answer/10787469"
+  },
+  "trackedDependencies": {
+    "@hookform/resolvers": "^5.4.0",
+    "@mediapipe/selfie_segmentation": "^0.1.1675465747",
+    "@sentry/react": "^10.50.0",
+    "@supabase/supabase-js": "^2.106.2",
+    "@tensorflow-models/body-segmentation": "^1.0.2",
+    "@tensorflow/tfjs-backend-webgl": "^4.22.0",
+    "@tensorflow/tfjs-core": "^4.22.0",
+    "clsx": "^2.1.1",
+    "date-fns": "^4.1.0",
+    "framer-motion": "^12.23.13",
+    "howler": "^2.2.4",
+    "jsqr": "^1.4.0",
+    "lucide-react": "^0.344.0",
+    "posthog-js": "^1.372.1",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-hook-form": "^7.76.1",
+    "react-hot-toast": "^2.6.0",
+    "react-rnd": "^10.5.3",
+    "react-router-dom": "^7.9.1",
+    "socket.io": "^4.8.3",
+    "socket.io-client": "^4.8.3",
+    "tailwind-merge": "^3.3.1",
+    "tone": "^15.1.22",
+    "wavesurfer.js": "^7.12.6",
+    "zod": "^4.4.3"
+  },
+  "codeSignals": [
+    {
+      "id": "supabase-authentication",
+      "patterns": [
+        "@supabase/supabase-js",
+        "supabase.auth.signInWithPassword",
+        "supabase.auth.signUp"
+      ],
+      "storeDisclosureKeywords": [
+        "Supabase",
+        "authentication",
+        "Identifiers"
+      ],
+      "privacyPolicyKeywords": [
+        "Supabase",
+        "authentication"
+      ]
+    },
+    {
+      "id": "google-account-youtube-drive",
+      "patterns": [
+        "accounts.google.com",
+        "youtubeAccessToken",
+        "googleDriveBackup"
+      ],
+      "storeDisclosureKeywords": [
+        "Google",
+        "YouTube",
+        "Google Drive"
+      ],
+      "privacyPolicyKeywords": [
+        "Google",
+        "YouTube",
+        "Google Drive"
+      ]
+    },
+    {
+      "id": "posthog-product-analytics",
+      "patterns": [
+        "posthog-js",
+        "posthog.identify"
+      ],
+      "storeDisclosureKeywords": [
+        "PostHog",
+        "analytics",
+        "Usage Data"
+      ],
+      "privacyPolicyKeywords": [
+        "PostHog",
+        "analytics"
+      ]
+    },
+    {
+      "id": "glitchtip-sentry-diagnostics",
+      "patterns": [
+        "@sentry/react",
+        "captureException",
+        "GlitchTip"
+      ],
+      "storeDisclosureKeywords": [
+        "GlitchTip",
+        "Sentry",
+        "Diagnostics"
+      ],
+      "privacyPolicyKeywords": [
+        "GlitchTip",
+        "Sentry",
+        "diagnostics"
+      ]
+    },
+    {
+      "id": "push-notifications",
+      "patterns": [
+        "savePushSubscription",
+        "PushManager"
+      ],
+      "storeDisclosureKeywords": [
+        "push",
+        "notification",
+        "Device or other IDs"
+      ],
+      "privacyPolicyKeywords": [
+        "push notification endpoints",
+        "notifications"
+      ]
+    },
+    {
+      "id": "offline-queue-and-local-cache",
+      "patterns": [
+        "offlineOutbox",
+        "indexedDB.open",
+        "sessionChatCache"
+      ],
+      "storeDisclosureKeywords": [
+        "offline",
+        "IndexedDB",
+        "local cache"
+      ],
+      "privacyPolicyKeywords": [
+        "locally queued offline messages",
+        "local cache"
+      ]
+    },
+    {
+      "id": "resumable-media-and-retention",
+      "patterns": [
+        "resumableMediaUpload",
+        "requestUpload",
+        "thumbnailStorageId"
+      ],
+      "storeDisclosureKeywords": [
+        "resumable",
+        "thumbnails",
+        "retention cleanup"
+      ],
+      "privacyPolicyKeywords": [
+        "resumable upload queue data",
+        "thumbnails"
+      ]
+    },
+    {
+      "id": "camera-microphone-calls",
+      "patterns": [
+        "getUserMedia",
+        "calls.startCall",
+        "CallOverlay"
+      ],
+      "storeDisclosureKeywords": [
+        "camera",
+        "microphone",
+        "calls"
+      ],
+      "privacyPolicyKeywords": [
+        "voice/video calls",
+        "call signaling"
+      ]
+    },
+    {
+      "id": "status-privacy-audiences",
+      "patterns": [
+        "stories.create",
+        "audienceMode",
+        "stories.view"
+      ],
+      "storeDisclosureKeywords": [
+        "status privacy",
+        "story audiences",
+        "story views"
+      ],
+      "privacyPolicyKeywords": [
+        "story privacy audiences",
+        "story views"
+      ]
+    },
+    {
+      "id": "communities-channels-broadcasts",
+      "patterns": [
+        "createCommunity",
+        "postChannelUpdate",
+        "createBroadcastList"
+      ],
+      "storeDisclosureKeywords": [
+        "communities",
+        "channels",
+        "broadcast lists"
+      ],
+      "privacyPolicyKeywords": [
+        "communities",
+        "channels",
+        "broadcast lists"
+      ]
+    },
+    {
+      "id": "starred-pinned-search",
+      "patterns": [
+        "listStarredMessages",
+        "isPinned",
+        "searchMessages"
+      ],
+      "storeDisclosureKeywords": [
+        "starred messages",
+        "pinned chats",
+        "message search"
+      ],
+      "privacyPolicyKeywords": [
+        "starred messages",
+        "pinned chats",
+        "message search"
+      ]
+    }
+  ],
+  "publicDisclosureMustMention": [
+    "Apple App Store Privacy Label Summary",
+    "Google Play Data Safety Summary",
+    "Supabase",
+    "Socket.IO",
+    "PostHog",
+    "GlitchTip",
+    "Sentry",
+    "Google Drive",
+    "communities",
+    "channels",
+    "broadcast lists",
+    "starred messages",
+    "pinned chats",
+    "message search",
+    "IndexedDB",
+    "chat preferences",
+    "device keys",
+    "contact key verifications",
+    "starred messages"
+  ],
+  "trackedSupabaseTables": [
+    "convosphere_audit_logs",
+    "convosphere_blocks",
+    "convosphere_call_participants",
+    "convosphere_call_signals",
+    "convosphere_calls",
+    "convosphere_chat_members",
+    "convosphere_chat_preferences",
+    "convosphere_chats",
+    "convosphere_records",
+    "convosphere_events",
+    "convosphere_friends",
+    "convosphere_contact_key_verifications",
+    "convosphere_device_keys",
+    "convosphere_function_events",
+    "convosphere_key_change_events",
+    "convosphere_media_assets",
+    "convosphere_messages",
+    "convosphere_moderation_appeals",
+    "convosphere_moderation_signals",
+    "convosphere_qr_login_requests",
+    "convosphere_rate_limit_buckets",
+    "convosphere_reactions",
+    "convosphere_reports",
+    "convosphere_security_drills",
+    "convosphere_security_events",
+    "convosphere_sessions",
+    "convosphere_starred_messages",
+    "convosphere_settings",
+    "convosphere_stories",
+    "convosphere_story_views",
+    "convosphere_users"
+  ]
+}
+

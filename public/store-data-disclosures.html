@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Store Data Disclosures - ConvoSphere</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; margin: 0; background: #050505; color: #f1f5f9; }
+    .container { max-width: 980px; margin: 0 auto; padding: 2rem; }
+    .panel { background: #111; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 2.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+    h1 { color: #fff; border-bottom: 2px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem; margin-bottom: 1.5rem; }
+    h2 { color: #e50914; margin-top: 2rem; }
+    p, li { color: #cbd5e1; }
+    a { color: #0aa0ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; color: #cbd5e1; }
+    th, td { border: 1px solid rgba(255,255,255,0.1); padding: 0.8rem; text-align: left; vertical-align: top; }
+    th { color: #fff; background: rgba(255,255,255,0.04); }
+    .note { background: rgba(10,160,255,0.1); border-left: 4px solid #0aa0ff; padding: 1rem; border-radius: 0 4px 4px 0; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="panel">
+      <h1>Store Data Disclosures</h1>
+      <p><em>Last Updated: May 26, 2026</em></p>
+      <p class="note">This page is the public disclosure source for Apple App Store privacy labels and Google Play Data safety answers. It must stay in sync with the app code, backend schema, SDKs, and production configuration before every store submission. The release check is tracked in <code>docs/store-compliance-manifest.json</code> and enforced by <code>npm run compliance:check</code>.</p>
+
+      <h2>Apple App Store Privacy Label Summary</h2>
+      <table>
+        <thead>
+          <tr><th>Apple data type</th><th>Collected</th><th>Linked to user</th><th>Used to track</th><th>Purposes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Contact Info</td><td>Yes: email, display name, profile photo if provided.</td><td>Yes</td><td>No</td><td>App functionality, account management, safety.</td></tr>
+          <tr><td>User Content</td><td>Yes: messages, media, files, audio, status stories, status privacy audiences, story views, communities, channels, broadcast lists, stickers, GIFs, captions, reactions, reports, starred messages, pinned chats, message search results, chat preferences, device keys, and contact key verifications. Message search terms are not stored as search history.</td><td>Yes</td><td>No</td><td>Messaging, media sharing, account personalization, moderation, safety.</td></tr>
+          <tr><td>Identifiers</td><td>Yes: account ID, ConvoNumber, session token, short-lived linked-device QR login request identifiers, push endpoint identifiers, Supabase authentication identifiers, and Google subject when used.</td><td>Yes</td><td>No</td><td>Authentication, app functionality, notifications, fraud prevention.</td></tr>
+          <tr><td>Usage Data</td><td>Yes: message status, call state, media room state, settings, chat preferences, feature interaction state, PostHog product analytics when configured, pinned/starred state, offline retry state, device-key verification state, and media quota state.</td><td>Yes</td><td>No</td><td>App functionality, analytics, reliability, safety.</td></tr>
+          <tr><td>Diagnostics</td><td>Yes when monitoring is configured: GlitchTip/Sentry error events, release, environment, stack traces, CSP violations, and limited context after token scrubbing.</td><td>May be linked</td><td>No</td><td>Reliability, security monitoring, troubleshooting.</td></tr>
+          <tr><td>Location</td><td>Only if a user sends location content in a message.</td><td>Yes when sent</td><td>No</td><td>User-directed messaging.</td></tr>
+          <tr><td>Contacts</td><td>No device contact book upload is implemented.</td><td>No</td><td>No</td><td>Not collected.</td></tr>
+          <tr><td>Purchases, Financial Info, Health, Fitness, Browsing History, Search History, Sensitive Info</td><td>No current collection in this codebase. Message search is processed for chat retrieval, but search terms are not retained as user search history.</td><td>No</td><td>No</td><td>Not collected.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Google Play Data Safety Summary</h2>
+      <table>
+        <thead>
+          <tr><th>Google Play category</th><th>Collected</th><th>Shared</th><th>Required or optional</th><th>Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Personal info</td><td>Email, name, profile photo, bio.</td><td>Not sold. Display name/avatar may be visible to people you interact with. PostHog and GlitchTip/Sentry may receive linked account identifiers when those services are configured for production operations.</td><td>Required for account basics, optional profile fields.</td><td>Account management, app functionality, analytics, diagnostics.</td></tr>
+          <tr><td>Messages and user content</td><td>Messages, media, thumbnails, stories, story audiences, story views, communities, channels, broadcast lists, stickers, GIFs, reports, reactions, polls, starred messages, pinned chats, chat preferences, device keys, contact key verifications, locally queued offline messages, resumable upload queue data, resend receipts, and message search result content.</td><td>Shared with intended recipients and moderation systems when reported. Offline queue data and resumable upload blobs stay on the user's device in IndexedDB until sent, retried, or cleared.</td><td>Required for messaging features.</td><td>App functionality, reliability, media processing, personalization, and safety.</td></tr>
+          <tr><td>Photos, videos, audio, files</td><td>User-selected uploads and voice notes.</td><td>Shared with intended chat/story audience.</td><td>Optional.</td><td>Media sharing and app functionality.</td></tr>
+          <tr><td>App activity</td><td>Friend relationships, message status, call state, media sync state, status privacy settings, chat preferences, device-key verification state, media quota usage, scan/transcode status, settings, offline retry attempts, PostHog page and feature analytics when configured.</td><td>Not sold. Some state is visible to chat participants or operational processors.</td><td>Required for core features; analytics depends on production configuration.</td><td>App functionality, analytics, reliability, safety.</td></tr>
+          <tr><td>App info and performance</td><td>GlitchTip/Sentry error and security events, build release, environment, stack trace, browser context, failed upload/call context after sensitive-token scrubbing.</td><td>Not sold. Sent to diagnostics processors when monitoring is configured.</td><td>Required for production diagnostics when enabled.</td><td>Crash reporting, security monitoring, troubleshooting.</td></tr>
+          <tr><td>Device or other IDs</td><td>Session tokens, linked-device QR login request state, push endpoints, user agent on push subscriptions, account identifiers used by analytics and diagnostics processors.</td><td>Not sold. Used by authentication, notification, analytics, and diagnostics infrastructure.</td><td>Required for sessions; linked-device QR login is optional; push is optional; analytics/diagnostics depend on production configuration.</td><td>Authentication, notifications, fraud prevention, analytics, diagnostics.</td></tr>
+          <tr><td>Location</td><td>Only user-entered or user-shared location message content.</td><td>Shared only with selected recipients.</td><td>Optional.</td><td>User-directed messaging.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Security Practices</h2>
+      <ul>
+        <li>Data is transmitted over HTTPS in production deployments.</li>
+        <li>Account access uses session tokens and backend authorization checks.</li>
+        <li>Users can request deletion or delete the account from Settings.</li>
+        <li>Blocks are enforced server-side across search, friends, direct chats, messages, calls, and direct media sync.</li>
+        <li>Reports are retained for safety review and may be kept after account deletion when necessary for abuse prevention or legal compliance.</li>
+        <li>Queued offline messages, local cache records, and resend receipts are stored locally in the browser's IndexedDB and retried with the user's signed-in session.</li>
+        <li>Linked-device QR login uses short-lived request records, stores only a hashed QR secret on the backend, and creates a web session only after approval from an already signed-in device.</li>
+        <li>Media uploads use quota accounting, local resumable retry, thumbnails, safety checks, and scheduled retention cleanup. Optional external scanner/transcoder endpoints can be configured server-side.</li>
+      </ul>
+
+      <h2>SDK and Processor Notes</h2>
+      <ul>
+        <li>Supabase stores application data in dedicated tables for users, chats, chat members, chat preferences, messages, reactions, media assets, friends, blocks, stories, story views, calls, reports, moderation appeals and signals, device keys, key-change events, contact key verifications, starred messages, audit logs, rate-limit buckets, security drills and events, settings, QR login requests, and backend event records. Socket.IO is used for realtime invalidation and live collaboration events.</li>
+        <li>Supabase Auth is used for authentication. Supabase may process authentication identifiers and account session state needed for sign-in and sign-out flows.</li>
+        <li>React Hook Form, Zod, and @hookform/resolvers run client-side form validation only. They do not create accounts, collect analytics, transmit form data, or add a new data processor.</li>
+        <li>PostHog is used for product analytics only when a production key is configured. Current code identifies the signed-in user with account ID, email, and display name.</li>
+        <li>GlitchTip/Sentry is used for diagnostics and security monitoring only when a DSN is configured. Current code scrubs session tokens, passwords, secrets, access tokens, and refresh tokens before sending events.</li>
+        <li>Google, YouTube, and Google Drive are optional connected services for sign-in, YouTube sync, and encrypted cloud backups. Google Drive backups are encrypted client-side before upload.</li>
+        <li>QR code generation and scanning use client-side libraries. QR images are generated in the web app, and camera frames used for linked-device scanning are decoded on the device rather than uploaded to a QR service.</li>
+        <li>Camera and microphone access is used for user-started camera messages and voice/video calls. TensorFlow and MediaPipe camera effects run in the client for local effects and do not upload camera frames by themselves.</li>
+      </ul>
+
+      <h2>Store Console Checklist</h2>
+      <ul>
+        <li>Declare Contact Info, User Content, Identifiers, Usage Data, Diagnostics, and optional Location if the location message feature remains enabled.</li>
+        <li>Declare data as linked to the user where it is stored on the account, message, report, session, or relationship record.</li>
+        <li>Do not declare third-party advertising tracking unless a future SDK or integration adds it.</li>
+        <li>Re-check disclosures if analytics, crash reporting, payments, ads, contact import, device contact sync, or new third-party SDKs are added.</li>
+        <li>Run <code>npm run compliance:check</code> before every Apple or Google Play submission and after dependency or Supabase schema changes.</li>
+      </ul>
+
+      <p>Official store references: <a href="https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/" target="_blank" rel="noreferrer">Apple app privacy details</a>, <a href="https://developer.apple.com/help/app-store-connect/reference/app-privacy-data-types/" target="_blank" rel="noreferrer">Apple privacy data types</a>, and <a href="https://support.google.com/googleplay/android-developer/answer/10787469" target="_blank" rel="noreferrer">Google Play Data safety</a>.</p>
+      <p>Related documents: <a href="/privacy-policy.html">Privacy Policy</a> and <a href="/terms-of-service.html">Terms of Service</a>.</p>
+    </section>
+  </main>
+</body>
+</html>
