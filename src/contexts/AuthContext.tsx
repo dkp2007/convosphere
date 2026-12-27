@@ -18,9 +18,19 @@ import { ensureUserEncryptionKeyPair, getPublicKeyFingerprint, loadStoredEncrypt
 import { getDeviceName, getOrCreateDeviceId } from "../utils/deviceIdentity";
 import type { ClientSecurityContext } from "../utils/securityTelemetry";
 
+const INTRO_SEEN_KEY = "cs_intro_seen";
+
+function markIntroSeen() {
+  try {
+    window.localStorage.setItem(INTRO_SEEN_KEY, "1");
+  } catch {
+    // Intro persistence is best effort when browser storage is unavailable.
+  }
+}
+
 type EnrollmentStatus = {
+  email: string;
   emailVerified: boolean;
-  phoneVerified: boolean;
   termsAccepted: boolean;
   privacyAccepted: boolean;
   enrolled: boolean;
@@ -118,6 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         "ConvoSphere User",
     });
     if (result.enrollmentRequired) {
+      markIntroSeen();
       setPendingEnrollment(result.enrollment ?? null);
       return result;
     }
@@ -126,6 +137,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setPendingEnrollment(null);
     setSessionToken(result.sessionToken);
+    markIntroSeen();
     return result;
   }, [signInWithExternalProviderMutation]);
 
@@ -277,12 +289,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (error) {
         throw error;
       }
+      markIntroSeen();
       if (!data.session) {
         toast.success("Check your email to confirm your Supabase account.");
         return;
       }
       const result = await completeSupabaseSession(displayName);
-      toast.success(result.enrollmentRequired ? "Finish email, mobile, and policy verification to receive your ConvoNumber." : `Welcome to ConvoSphere, ${result.user?.displayName ?? displayName}`);
+      toast.success(result.enrollmentRequired ? "Finish email verification and accept the policies to receive your ConvoNumber." : `Welcome to ConvoSphere, ${result.user?.displayName ?? displayName}`);
     },
     [completeSupabaseSession]
   );
@@ -299,7 +312,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw error;
       }
       const result = await completeSupabaseSession();
-      toast.success(result.enrollmentRequired ? "Finish email, mobile, and policy verification to receive your ConvoNumber." : `Welcome back, ${result.user?.displayName ?? "friend"}`);
+      toast.success(result.enrollmentRequired ? "Finish email verification and accept the policies to receive your ConvoNumber." : `Welcome back, ${result.user?.displayName ?? "friend"}`);
     },
     [completeSupabaseSession]
   );
@@ -337,6 +350,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await signOutMutation({ sessionToken });
     }
     await supabase.auth.signOut();
+    try {
+      window.localStorage.removeItem(INTRO_SEEN_KEY);
+    } catch {
+      // Best effort when browser storage is unavailable.
+    }
     setPendingEnrollment(null);
     setSessionToken(null);
     toast.success("Signed out");
@@ -366,6 +384,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [completeEnrollmentMutation]);
 
   const completeQrSignIn = useCallback((nextSessionToken: string, displayName?: string | null) => {
+    markIntroSeen();
     setSessionToken(nextSessionToken);
     toast.success(`Linked ${displayName ?? "your account"}`);
   }, []);

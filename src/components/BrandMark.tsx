@@ -1,4 +1,3 @@
-import React, { useState } from "react";
 import { cn } from "../utils/cn";
 
 const sizeClasses = {
@@ -17,18 +16,15 @@ export default function BrandMark({
   className?: string;
   imageClassName?: string;
 }) {
-  const [isLoaded, setIsLoaded] = useState(false);
-
   return (
-    <div className={cn("inline-flex shrink-0 items-center justify-center", sizeClasses[size], className)} aria-label="ConvoSphere">
+    <div className={cn("inline-flex shrink-0 items-center justify-center rounded-xl bg-white p-1.5", sizeClasses[size], className)} aria-label="ConvoSphere">
       <img
-        src="/convosphere-logo-transparent.png"
+        src="/logo.svg"
         alt="ConvoSphere logo"
         width={96}
         height={96}
         decoding="async"
-        onLoad={() => setIsLoaded(true)}
-        className={cn("h-full w-full object-contain transition-opacity duration-300", isLoaded ? "opacity-100" : "opacity-0", imageClassName)}
+        className={cn("h-full w-full object-contain", imageClassName)}
       />
     </div>
   );

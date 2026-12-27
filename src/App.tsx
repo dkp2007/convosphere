@@ -1,14 +1,15 @@
-import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import React, { Suspense, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { LockKeyhole } from "lucide-react";
 import AppErrorBoundary from "./components/AppErrorBoundary";
 import BrandMark from "./components/BrandMark";
+import LogoSpinner from "./components/LogoSpinner";
 import BrandWordmark from "./components/BrandWordmark";
-import InspectionGuard from "./components/InspectionGuard";
 import MobileAppDownloadPage from "./components/MobileAppDownloadPage";
 import SecurityTelemetryBridge from "./components/SecurityTelemetryBridge";
+import WelcomeScreen from "./components/WelcomeScreen";
 import { AuthProvider, useAuthContext } from "./contexts/AuthContext";
 import { ThemeProvider, useThemeContext } from "./contexts/ThemeContext";
 import { APP_MOTTO, APP_NAME } from "./lib/brand";
@@ -16,23 +17,35 @@ import { cn } from "./utils/cn";
 
 const AuthPage = React.lazy(() => import("./pages/AuthPage"));
 const ChatPage = React.lazy(() => import("./pages/ChatPage"));
+export type AuthStartMode = "login" | "signup";
 
-import WelcomeScreen from "./components/WelcomeScreen";
+const INTRO_SEEN_KEY = "cs_intro_seen";
 
+function hasSeenIntro() {
+  try {
+    return window.localStorage.getItem(INTRO_SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markIntroSeen() {
+  try {
+    window.localStorage.setItem(INTRO_SEEN_KEY, "1");
+  } catch {
+    // Intro persistence is best effort when browser storage is unavailable.
+  }
+}
 
 function AppLoadingScreen() {
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-app">
-      <div className="flex flex-col items-center gap-3">
-        <div className="h-10 w-10 animate-pulse">
-          <BrandMark size="sm" className="h-full w-full" />
-        </div>
-      </div>
+      <LogoSpinner className="h-16 w-16" />
     </div>
   );
 }
 
-function AppRoutes() {
+function AppRoutes({ authStartMode }: { authStartMode: AuthStartMode }) {
   const { user, loading } = useAuthContext();
   const location = useLocation();
 
@@ -52,10 +65,10 @@ function AppRoutes() {
       >
         <Suspense fallback={<AppLoadingScreen />}>
           <Routes location={location}>
-            <Route path="/" element={user ? <ChatPage /> : <AuthPage />} />
+            <Route path="/" element={user ? <ChatPage /> : <AuthPage initialMode={authStartMode} />} />
             <Route
               path="/connections"
-              element={user ? <ChatPage initialTab="settings" initialSettingsView="connections" /> : <AuthPage />}
+              element={user ? <ChatPage initialTab="settings" initialSettingsView="connections" /> : <AuthPage initialMode={authStartMode} />}
             />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
@@ -69,37 +82,56 @@ function AppShell() {
   const { user, loading } = useAuthContext();
   const { theme } = useThemeContext();
   const location = useLocation();
-  const [bootIntroComplete, setBootIntroComplete] = useState(false);
-  const prevUserRef = useRef<typeof user>(user);
+  const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
+  const [introVisible, setIntroVisible] = useState(() => !hasSeenIntro());
+  const [authStartMode, setAuthStartMode] = useState<AuthStartMode>("login");
+  const previousUserRef = useRef(user);
   const isLightTheme = theme === "light";
   const isAuthRoute = !user && ["/", "/connections"].includes(location.pathname);
 
-  // Reset welcome screen whenever the user signs out (user goes from truthy → falsy)
   useEffect(() => {
-    if (prevUserRef.current && !user) {
-      setBootIntroComplete(false);
+    if (previousUserRef.current && !user && !hasSeenIntro()) {
+      setIntroVisible(true);
+      if (location.pathname !== "/") {
+        navigate("/", { replace: true });
+      }
     }
-    prevUserRef.current = user;
-  }, [user]);
+    previousUserRef.current = user;
+  }, [location.pathname, navigate, user]);
 
-  const handleWelcomeComplete = useCallback(() => {
-    setBootIntroComplete(true);
-  }, []);
+  if (loading) {
+    return <AppLoadingScreen />;
+  }
 
-  // Show welcome anytime there's no authenticated user and we haven't completed the intro.
-  // Deliberately omits !loading so the branded splash covers the auth-hydration window.
-  const shouldShowWelcome = !user && !bootIntroComplete;
+  const showIntro = !user && introVisible;
+  const transition = {
+    duration: shouldReduceMotion ? 0 : 0.25,
+    ease: [0.22, 1, 0.36, 1] as const,
+  };
+
+  const handleIntroChoice = (mode: AuthStartMode) => {
+    markIntroSeen();
+    setAuthStartMode(mode);
+    setIntroVisible(false);
+  };
 
   return (
     <div className="app-square-corners app-compact app-light-flat app-dvh relative block min-h-[100dvh] w-full overflow-x-hidden bg-app text-app">
-      <InspectionGuard />
       <SecurityTelemetryBridge />
       <AnimatePresence mode="wait" initial={false}>
-        {shouldShowWelcome ? (
-          <WelcomeScreen key="welcome" onComplete={handleWelcomeComplete} />
+        {showIntro ? (
+          <WelcomeScreen key="intro" onChoice={handleIntroChoice} reducedMotion={Boolean(shouldReduceMotion)} />
         ) : (
-          <motion.div key="app" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="min-h-[100dvh]">
-            <AppRoutes />
+          <motion.div
+            key="app"
+            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: shouldReduceMotion ? 0 : -8 }}
+            transition={transition}
+            className="min-h-[100dvh]"
+          >
+            <AppRoutes authStartMode={authStartMode} />
           </motion.div>
         )}
       </AnimatePresence>

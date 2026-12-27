@@ -4,24 +4,22 @@ import { useMutation, useQuery } from "../lib/supabaseBackend";
 import { motion } from "framer-motion";
 import {
   AtSign,
-  Download,
+  Eye,
+  EyeOff,
   Fingerprint,
-  Chrome,
-  ExternalLink,
   Mail,
   Loader2,
   Moon,
   QrCode,
   SunMedium,
-  UserCircle2,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { z } from "zod";
 import { api } from "../lib/supabaseApi";
-import { APP_MOTTO, APP_NAME } from "../lib/brand";
 import BrandWordmark from "../components/BrandWordmark";
+import LogoSpinner from "../components/LogoSpinner";
 import VerifiedEnrollmentPanel from "../components/VerifiedEnrollmentPanel";
 import LegalPolicyDialog from "../components/LegalPolicyDialog";
 import type { Id } from "../lib/supabaseTypes";
@@ -64,6 +62,17 @@ type ClaimQrLoginResult = {
   user?: { displayName?: string | null };
 };
 
+function GoogleLogo() {
+  return (
+    <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none">
+      <path fill="#4285F4" d="M21.8 12.23c0-.72-.06-1.42-.2-2.09H12v3.96h5.5a4.7 4.7 0 0 1-2.04 3.08v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.51Z" />
+      <path fill="#34A853" d="M12 22c2.76 0 5.07-.91 6.76-2.48l-3.3-2.56c-.92.62-2.1.98-3.46.98-2.66 0-4.92-1.8-5.73-4.22H2.86v2.64A10.2 10.2 0 0 0 12 22Z" />
+      <path fill="#FBBC05" d="M6.27 13.72A6.14 6.14 0 0 1 5.95 12c0-.6.1-1.18.32-1.72V7.64H2.86A10.01 10.01 0 0 0 1.8 12c0 1.57.38 3.05 1.06 4.36l3.41-2.64Z" />
+      <path fill="#EA4335" d="M12 6.06c1.5 0 2.84.52 3.9 1.54l2.92-2.92C17.06 3.02 14.76 2 12 2a10.2 10.2 0 0 0-9.14 5.64l3.41 2.64C7.08 7.86 9.34 6.06 12 6.06Z" />
+    </svg>
+  );
+}
+
 const QR_LOGIN_REFRESH_MS = 1000;
 const QR_LOGIN_TTL_MS = 1000 * 60;
 const QR_LOGIN_AUTO_REFRESH_LEAD_MS = 2000;
@@ -77,7 +86,7 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string)
   return Promise.race([promise, timeout]).finally(() => window.clearTimeout(timeoutId));
 }
 
-export default function AuthPage() {
+export default function AuthPage({ initialMode = "login" }: { initialMode?: "login" | "signup" }) {
   const {
     completeQrSignIn,
     resendMagicLink,
@@ -90,12 +99,12 @@ export default function AuthPage() {
   const { theme, toggleTheme } = useThemeContext();
   const createQrLoginRequest = useMutation<Record<string, unknown>, CreateQrLoginRequestResult>(api.qrLogin.createQrLoginRequest);
   const claimQrLogin = useMutation<Record<string, unknown>, ClaimQrLoginResult>(api.qrLogin.claimQrLogin);
-  const [isLogin, setIsLogin] = useState(true);
-  const [authMethod, setAuthMethod] = useState<"password" | "magic" | "qr">("qr");
+  const [isLogin, setIsLogin] = useState(initialMode === "login");
+  const [authMethod, setAuthMethod] = useState<"password" | "magic" | "qr">("password");
   const [formStartedAt, setFormStartedAt] = useState(Date.now());
   const [loading, setLoading] = useState(false);
-  const [signupTermsAccepted, setSignupTermsAccepted] = useState(false);
-  const [signupPrivacyAccepted, setSignupPrivacyAccepted] = useState(false);
+  const [signupConsentAccepted, setSignupConsentAccepted] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [legalDialog, setLegalDialog] = useState<"terms" | "privacy" | null>(null);
   const [captchaToken, setCaptchaToken] = useState("");
   const [lastMagicEmail, setLastMagicEmail] = useState("");
@@ -111,8 +120,6 @@ export default function AuthPage() {
   const isLightTheme = theme === "light";
   const shouldShowQrLogin = isLogin && authMethod === "qr";
   const isQrLoginMode = isLogin && authMethod === "qr";
-  const androidAppUrl = import.meta.env.VITE_ANDROID_APP_URL as string | undefined;
-  const iosAppUrl = import.meta.env.VITE_IOS_APP_URL as string | undefined;
   const qrStatus = useQuery<QrLoginStatus>(
     api.qrLogin.getQrLoginStatus,
     qrRequest && qrBackendReady ? { requestId: qrRequest.requestId, secret: qrRequest.secret } : "skip",
@@ -165,6 +172,25 @@ export default function AuthPage() {
     const interval = window.setInterval(() => setQrClock(Date.now()), 1000);
     return () => window.clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    if (!shouldShowQrLogin || !qrRequest?.payload) return;
+    let cancelled = false;
+    void QRCode.toDataURL(qrRequest.payload, {
+      width: 320,
+      margin: 2,
+      errorCorrectionLevel: "H",
+      color: {
+        dark: isLightTheme ? "#1e2730" : "#ffffff",
+        light: isLightTheme ? "#00000000" : "#162336",
+      },
+    }).then((imageUrl) => {
+      if (!cancelled) setQrImageUrl(imageUrl);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLightTheme, qrRequest?.payload, shouldShowQrLogin]);
 
   const refreshQrLogin = useCallback(async () => {
     if (!shouldShowQrLogin) return;
@@ -260,7 +286,7 @@ export default function AuthPage() {
       setQrBackendReady(false);
       setIsCreatingQr(false);
     }
-  }, [createQrLoginRequest, shouldShowQrLogin]);
+  }, [createQrLoginRequest, isLightTheme, shouldShowQrLogin]);
 
   useEffect(() => {
     if (!shouldShowQrLogin) return;
@@ -300,7 +326,7 @@ export default function AuthPage() {
   }, [isCreatingQr, qrError, qrRequest, refreshQrLogin, shouldShowQrLogin]);
 
   const handleSubmit = async (values: AuthFormValues) => {
-    if (!isLogin && (!signupTermsAccepted || !signupPrivacyAccepted)) {
+    if (!isLogin && !signupConsentAccepted) {
       toast.error("Review and accept the Terms of Service and Privacy Policy to create an account.");
       return;
     }
@@ -384,7 +410,7 @@ export default function AuthPage() {
   };
 
   const handleGoogleSignIn = async () => {
-    if (!isLogin && (!signupTermsAccepted || !signupPrivacyAccepted)) {
+    if (!isLogin && !signupConsentAccepted) {
       toast.error("Review and accept the Terms of Service and Privacy Policy to create an account.");
       return;
     }
@@ -403,19 +429,12 @@ export default function AuthPage() {
     }
   };
 
-  const authSteps = isQrLoginMode
-    ? ["Open ConvoSphere.", "Go to linked devices.", "Scan this code."]
-    : isLogin
-      ? ["Use your account email.", "Enter your password.", "Continue securely."]
-      : ["Add your name.", "Set email and password.", "Start your workspace."];
   const authTitle = isQrLoginMode ? "Scan to log in" : isLogin ? "Log in" : "Create account";
 
   if (pendingEnrollment) return <VerifiedEnrollmentPanel />;
 
   return (
-    <div
-      className="convo-auth-page fade-slide-enter relative flex min-h-[100dvh] w-full items-center justify-center overflow-hidden bg-app px-4 py-5 text-app sm:px-6 lg:px-8"
-    >
+    <div className="convo-auth-page fade-slide-enter relative flex min-h-[100dvh] w-full items-center justify-center overflow-hidden bg-app px-4 py-5 text-app sm:px-6">
       <div
         className={cn(
           "absolute inset-0",
@@ -435,10 +454,7 @@ export default function AuthPage() {
       />
 
       <main
-        className={cn(
-          "relative z-10 grid w-full items-center gap-6",
-          "max-w-5xl"
-        )}
+        className="relative z-10 flex w-full items-center justify-center"
       >
       <motion.section
         initial={{ opacity: 0, y: 16 }}
@@ -449,13 +465,12 @@ export default function AuthPage() {
         <div
           data-auth-panel
           className={cn(
-            "mx-auto w-full rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel-strong)] p-5 shadow-[var(--app-shadow)] backdrop-blur-xl sm:p-6",
-            "max-w-6xl lg:p-10",
+            "mx-auto w-full max-w-[420px] rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel-strong)] p-5 shadow-[var(--app-shadow)] backdrop-blur-xl sm:p-7",
             isLightTheme ? "shadow-[0_24px_60px_rgba(16,24,40,0.10)]" : "shadow-[0_28px_70px_rgba(0,0,0,0.36)]"
           )}
         >
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <BrandWordmark className="w-48 sm:w-56" imageClassName="max-h-10" />
+        <div className="mb-7 flex items-center justify-between gap-3">
+          <BrandWordmark className="w-44" imageClassName="max-h-9" />
           <button
             type="button"
             onClick={() => {
@@ -472,115 +487,30 @@ export default function AuthPage() {
             )}
           </button>
         </div>
-        <div className="space-y-6 pt-2">
-          <div className="flex flex-col gap-4 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-[var(--app-text)]">ConvoSphere apps</p>
-              <p className="mt-1 text-xs text-[var(--app-muted)]">Install the app, then link this browser.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">{androidAppUrl ? (
-                <a href={androidAppUrl} target="_blank" rel="noreferrer" className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-strong)] px-4 text-sm font-semibold text-[var(--app-text)] transition hover:border-[var(--app-accent)] hover:text-[var(--app-accent)]">
-                  Android <Download aria-hidden="true" className="h-4 w-4" />
-                </a>
-              ) : (
-                <span className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-[var(--app-border)] px-4 text-sm font-semibold text-[var(--app-muted)]">Android pending</span>
-              )}
-              {iosAppUrl ? (
-                <a
-                  href={iosAppUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--app-text)] px-4 text-sm font-bold text-[var(--app-panel)] transition hover:scale-[1.02]"
-                >
-                  iOS
-                  <Download aria-hidden="true" className="h-4 w-4" />
-                </a>
-              ) : (
-                <span className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-[var(--app-border)] px-4 text-sm font-semibold text-[var(--app-muted)]">
-                  iOS pending
-                </span>
-              )}
-            </div>
+        <div className="space-y-5 pt-0">
+          <div>
+            <h1 className="text-3xl font-semibold leading-tight text-[var(--app-text)]">{authTitle}</h1>
+            <p className="mt-2 text-sm text-[var(--app-muted)]">Private conversations, in sync.</p>
+            {isQrLoginMode ? (
+              <p className="mt-3 text-sm leading-6 text-[var(--app-muted)]">
+                Open ConvoSphere on a logged-in device, go to Linked devices and scan this code.
+              </p>
+            ) : null}
           </div>
 
-          <div className="grid gap-7 md:grid-cols-[minmax(0,1fr)_20rem] md:items-center lg:gap-10">
-            <div>
-              <h1 className="text-4xl font-semibold leading-tight text-[var(--app-text)]">{authTitle}</h1>
-              <div className="mt-8 space-y-0 text-[var(--app-text)]">
-                {authSteps.map((step, index, steps) => (
-                  <div key={step} className="grid grid-cols-[2.25rem_1fr] gap-4">
-                    <div className="flex flex-col items-center">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--app-border)] bg-[var(--app-panel)] text-sm font-semibold">
-                        {index + 1}
-                      </span>
-                      {index < steps.length - 1 ? <span className="h-9 w-px bg-[var(--app-border)]" /> : null}
-                    </div>
-                    <p className="pt-1 text-base leading-7 text-[var(--app-text)]">{step}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-10 flex w-full max-w-full flex-wrap items-center gap-x-5 gap-y-3 text-xs font-semibold sm:text-sm md:mt-12">
-                {isQrLoginMode ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsLogin(true);
-                      setAuthMethod("password");
-                      setFormStartedAt(Date.now());
-                    }}
-                    className="inline-flex max-w-full items-center gap-1 whitespace-nowrap border-b-2 border-[var(--app-accent)] pb-1 text-[var(--app-text)] transition hover:text-[var(--app-accent)]"
-                  >
-                    Log in with email / phone
-                    <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsLogin(true);
-                      setAuthMethod("qr");
-                      setFormStartedAt(Date.now());
-                    }}
-                    className="inline-flex max-w-full items-center gap-1 whitespace-nowrap border-b-2 border-[var(--app-accent)] pb-1 text-[var(--app-text)] transition hover:text-[var(--app-accent)]"
-                  >
-                    Use QR code
-                    <QrCode aria-hidden="true" className="h-3.5 w-3.5" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsLogin((current) => !current);
-                    setAuthMethod("password");
-                    setFormStartedAt(Date.now());
-                    reset({
-                      email: getValues("email"),
-                      displayName: "",
-                      password: "",
-                      companyWebsite: "",
-                    });
-                  }}
-                  className="inline-flex max-w-full items-center gap-1 whitespace-nowrap border-b-2 border-[var(--app-accent)] pb-1 text-[var(--app-text)] transition hover:text-[var(--app-accent)]"
-                >
-                  {isLogin ? "Create account" : "Sign in"}
-                  <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-
             {isQrLoginMode ? (
-            <div className={cn("mx-auto aspect-square h-[20rem] w-[20rem] max-w-full rounded-2xl p-3 flex items-center justify-center md:ml-auto md:mr-0", isLightTheme ? "bg-white border border-[var(--app-border)] shadow-sm" : "bg-[#162336] border border-[var(--app-border)] shadow-lg")}>
+            <div className={cn("mx-auto aspect-square h-[20rem] w-[20rem] max-w-full rounded-2xl p-3 flex items-center justify-center", isLightTheme ? "bg-white border border-[var(--app-border)] shadow-sm" : "bg-[#162336] border border-[var(--app-border)] shadow-lg")}>
               {qrImageUrl ? (
                 <div className="relative h-full w-full flex items-center justify-center">
                   <img src={qrImageUrl} alt="ConvoSphere QR login code" className="block h-full w-full object-contain rounded-xl" />
-                  <span className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 p-1 shadow-md backdrop-blur-sm">
-                    <img src="/convosphere-logo-transparent.png" alt="" className="h-full w-full object-contain drop-shadow-sm" />
+                  <span className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl bg-white p-1.5 shadow-md">
+                    <img src="/logo.svg" alt="" className="h-full w-full object-contain" />
                   </span>
                 </div>
               ) : (
                 <div className="flex aspect-square items-center justify-center text-slate-500">
                   {isCreatingQr ? (
-                    <Loader2 aria-hidden="true" className="h-7 w-7 animate-spin text-[var(--app-accent)]" />
+                    <LogoSpinner className="h-12 w-12" label="Creating QR login code" />
                   ) : (
                     <QrCode aria-hidden="true" className="h-9 w-9" />
                   )}
@@ -588,7 +518,7 @@ export default function AuthPage() {
               )}
             </div>
             ) : (
-        <form onSubmit={handleFormSubmit(handleSubmit)} className="w-full max-w-[20rem] justify-self-end space-y-2.5 rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-3.5 shadow-[0_10px_28px_rgba(15,23,42,0.05)]" noValidate>
+        <form onSubmit={handleFormSubmit(handleSubmit)} className="w-full space-y-3" noValidate>
           <input
             type="text"
             {...register("companyWebsite")}
@@ -604,12 +534,12 @@ export default function AuthPage() {
                 type="button"
                 onClick={() => void handleGoogleSignIn()}
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-4 py-3 text-sm font-semibold text-[var(--app-text)] transition hover:bg-[var(--app-panel-strong)] disabled:opacity-70"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-4 text-sm font-semibold text-[var(--app-text)] transition hover:bg-[var(--app-panel-strong)] disabled:opacity-70"
               >
                 {loading ? (
                   <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin text-[var(--app-accent)]" />
                 ) : (
-                  <Chrome aria-hidden="true" className="h-4 w-4 text-[var(--app-accent)]" />
+                  <GoogleLogo />
                 )}
                 {isLogin ? "Continue with Google" : "Sign up with Google"}
               </button>
@@ -623,9 +553,9 @@ export default function AuthPage() {
 
           {!isLogin && (
             <div>
-              <label className="flex items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-3 py-3 transition focus-within:border-[var(--app-accent)]">
-                <span className="sr-only">Display name</span>
-                <UserCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--app-muted)]" />
+              <label className="flex h-12 items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-3 transition focus-within:border-[var(--app-accent)]">
+                <span className="sr-only">Name</span>
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[var(--app-muted)]" />
                 <input
                   {...register("displayName")}
                   placeholder="Name"
@@ -644,7 +574,7 @@ export default function AuthPage() {
           )}
 
           <div>
-            <label className="flex items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-3 py-3 transition focus-within:border-[var(--app-accent)]">
+            <label className="flex h-12 items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-3 transition focus-within:border-[var(--app-accent)]">
               <span className="sr-only">Email address</span>
               <AtSign aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--app-muted)]" />
               <input
@@ -667,11 +597,11 @@ export default function AuthPage() {
           {authMethod === "password" ? (
           <>
           <div>
-            <label className="flex items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-3 py-3 transition focus-within:border-[var(--app-accent)]">
+            <label className="flex h-12 items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-3 transition focus-within:border-[var(--app-accent)]">
               <span className="sr-only">Password</span>
               <Fingerprint aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--app-muted)]" />
               <input
-                type="password"
+                type={showPassword ? "text" : "password"}
                 {...register("password")}
                 placeholder="Password"
                 disabled={loading}
@@ -679,7 +609,11 @@ export default function AuthPage() {
                 aria-describedby={errors.password ? "password-error" : undefined}
                 className="w-full bg-transparent text-sm text-[var(--app-text)] outline-none placeholder:text-[var(--app-muted)]"
               />
+              <button type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? "Hide password" : "Show password"} className="shrink-0 text-[var(--app-muted)] transition hover:text-[var(--app-text)]">
+                {showPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
+              </button>
             </label>
+            {!isLogin ? <p className="mt-1.5 text-xs text-[var(--app-muted)]">At least 8 characters.</p> : null}
             {errors.password ? (
               <p id="password-error" className="mt-1.5 text-xs font-medium text-[var(--app-accent)]">
                 {errors.password.message}
@@ -697,29 +631,16 @@ export default function AuthPage() {
           )}
 
           {!isLogin ? (
-            <section className="rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-strong)] p-3 text-xs leading-5 text-[var(--app-muted)]" aria-label="Legal acceptance">
-              <p className="font-medium text-[var(--app-text)]">Before creating an account, review and accept both documents.</p>
-              <label className="mt-2 flex cursor-pointer items-start gap-2.5">
+            <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-[var(--app-muted)]" aria-label="Legal acceptance">
                 <input
                   type="checkbox"
-                  checked={signupTermsAccepted}
-                  onChange={(event) => setSignupTermsAccepted(event.target.checked)}
+                  checked={signupConsentAccepted}
+                  onChange={(event) => setSignupConsentAccepted(event.target.checked)}
                   disabled={loading}
                   className="mt-0.5 h-4 w-4 accent-[var(--app-accent)]"
                 />
-                <span>I accept the <button type="button" onClick={() => setLegalDialog("terms")} className="font-semibold text-[var(--app-accent)] underline underline-offset-2">Terms of Service</button>.</span>
-              </label>
-              <label className="mt-2 flex cursor-pointer items-start gap-2.5">
-                <input
-                  type="checkbox"
-                  checked={signupPrivacyAccepted}
-                  onChange={(event) => setSignupPrivacyAccepted(event.target.checked)}
-                  disabled={loading}
-                  className="mt-0.5 h-4 w-4 accent-[var(--app-accent)]"
-                />
-                <span>I accept the <button type="button" onClick={() => setLegalDialog("privacy")} className="font-semibold text-[var(--app-accent)] underline underline-offset-2">Privacy Policy</button>.</span>
-              </label>
-            </section>
+                <span>I agree to the <button type="button" onClick={() => setLegalDialog("terms")} className="font-semibold text-[var(--app-accent)] underline underline-offset-2">Terms of Service</button> and <button type="button" onClick={() => setLegalDialog("privacy")} className="font-semibold text-[var(--app-accent)] underline underline-offset-2">Privacy Policy</button>.</span>
+            </label>
           ) : null}
 
           <SupabaseCaptcha onToken={setCaptchaToken} theme={theme} />
@@ -727,7 +648,7 @@ export default function AuthPage() {
           <button
             type="submit"
             disabled={loading}
-            className="button-accent mt-1 w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition disabled:opacity-70 disabled:hover:scale-100"
+            className="button-accent mt-1 flex h-12 w-full items-center justify-center rounded-xl px-4 text-sm font-semibold text-white transition disabled:opacity-70 disabled:hover:scale-100"
           >
             {loading
               ? "Please wait..."
@@ -741,15 +662,10 @@ export default function AuthPage() {
         )}
           </div>
 
-        <div className="mt-5 flex items-center justify-center gap-2 border-t border-[var(--app-border)] pt-4 text-[11px] text-[var(--app-muted)]">
-          <a href="/terms-of-service.html" target="_blank" rel="noreferrer" className="hover:text-[var(--app-text)]">
-            Terms
-          </a>
-          <span aria-hidden="true">/</span>
-          <a href="/privacy-policy.html" target="_blank" rel="noreferrer" className="hover:text-[var(--app-text)]">
-            Privacy
-          </a>
-        </div>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs text-[var(--app-muted)]">
+          <button type="button" onClick={() => { setIsLogin(true); setAuthMethod(isQrLoginMode ? "password" : "qr"); setFormStartedAt(Date.now()); }} className="font-medium transition hover:text-[var(--app-text)]">{isQrLoginMode ? "Log in with email or phone" : "Use QR code"}</button>
+          <span aria-hidden="true" className="text-[var(--app-border)]">·</span>
+          <span>{isLogin ? "Don't have an account?" : "Already have an account?"} <button type="button" onClick={() => { setIsLogin((current) => !current); setAuthMethod("password"); setFormStartedAt(Date.now()); reset({ email: getValues("email"), displayName: "", password: "", companyWebsite: "" }); }} className="font-semibold text-[var(--app-accent)] hover:underline">{isLogin ? "Create account" : "Sign in"}</button></span>
         </div>
         </div>
 

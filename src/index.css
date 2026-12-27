@@ -214,6 +214,44 @@
 }
 
 @layer components {
+  .logo-spinner {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-spinner-tile {
+    display: inline-flex;
+    height: 100%;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .logo-spinner-mark {
+    display: block;
+    height: 100%;
+    width: 100%;
+    transform-origin: center;
+    animation: convo-logo-spin 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+    will-change: transform;
+  }
+
+  @keyframes convo-logo-spin {
+    0% { transform: rotate(0deg) scale(0.94); }
+    45% { transform: rotate(165deg) scale(1.04); }
+    100% { transform: rotate(360deg) scale(0.94); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .logo-spinner-mark {
+      animation: none;
+    }
+  }
+
   .bg-app {
     background: var(--app-bg);
   }
@@ -511,8 +549,7 @@
   .convo-workspace,
   .convo-auth-page,
   .convo-loading-screen,
-  .convo-mobile-download,
-  .convo-welcome-screen {
+  .convo-mobile-download {
     background: var(--app-bg) !important;
     color: var(--app-text) !important;
   }

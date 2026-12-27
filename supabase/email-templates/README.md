@@ -13,4 +13,4 @@ Use these subjects:
 - Email address changed: `Your ConvoSphere email was changed`
 - Phone number changed: `Your ConvoSphere phone number was changed`
 
-The templates reference `{{ .SiteURL }}/logo.png` for the ConvoSphere logo. In Supabase, set the Site URL to `https://convosphere2026.netlify.app` so the email resolves the logo as `https://convosphere2026.netlify.app/logo.png`.
+The templates reference `{{ .SiteURL }}/logo.svg` for the ConvoSphere logo. In Supabase, set the Site URL to `https://convosphere2026.netlify.app` so the email resolves the logo as `https://convosphere2026.netlify.app/logo.svg`.

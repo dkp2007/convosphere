@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Circle,
   Dices,
@@ -253,7 +253,7 @@ function OtherGame({ gameId, onReset }: { gameId: ConvoCadeGameId; onReset: () =
   );
 }
 
-export default function GamePlayground({ gameId, onMinimize, onClose, shellStyle, themeMode = "light", playMode = "computer" }: Props) {
+function GamePlayground({ gameId, onMinimize, onClose, shellStyle, themeMode = "light", playMode = "computer" }: Props) {
   const meta = useMemo(() => GAME_META[gameId], [gameId]);
   const [maximized, setMaximized] = useState(true);
   const [roundKey, setRoundKey] = useState(0);
@@ -284,3 +284,5 @@ export default function GamePlayground({ gameId, onMinimize, onClose, shellStyle
     </div>
   );
 }
+
+export default memo(GamePlayground);

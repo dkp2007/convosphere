@@ -121,10 +121,16 @@ export default function ConvoCadePanel({
     setIsGameOpen(false);
   }, [minimizedGameIds, onMinimizedGameIdsChange, selectedGameId]);
 
-  const availableLobbies = selectedGame ? getAvailableGameLobbies(chats, selectedGame) : [];
-  const shellVars = {
-    "--convocade-accent-rgb": selectedGame?.accentRgb ?? "236 91 109",
-  } as CSSProperties;
+  const availableLobbies = useMemo(
+    () => (selectedGame ? getAvailableGameLobbies(chats, selectedGame) : []),
+    [chats, selectedGame]
+  );
+  const shellVars = useMemo(
+    () => ({
+      "--convocade-accent-rgb": selectedGame?.accentRgb ?? "236 91 109",
+    }) as CSSProperties,
+    [selectedGame?.accentRgb]
+  );
 
   return (
     <section

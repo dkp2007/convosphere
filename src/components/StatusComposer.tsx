@@ -167,7 +167,7 @@ function makeTextStoryBackground(colors: string[]) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-async function loadMusic(query?: string) {
+async function loadMusic(query?: string, signal?: AbortSignal) {
   const apiKey = import.meta.env.VITE_YOUTUBE_API_KEY;
   if (!apiKey) return FALLBACK_TRACKS;
 
@@ -187,7 +187,7 @@ async function loadMusic(query?: string) {
   url.searchParams.set("key", apiKey);
 
   try {
-    const response = await fetch(url.toString());
+    const response = await fetch(url.toString(), { signal });
     if (!response.ok) throw new Error("Music lookup failed");
     const payload = (await response.json()) as { items?: YouTubeItem[] };
     const tracks = (payload.items ?? [])
@@ -223,9 +223,10 @@ function drawStrokePreview(
   const context = canvas.getContext("2d");
   if (!context) return;
   const bounds = canvas.getBoundingClientRect();
-  canvas.width = Math.max(1, Math.round(bounds.width * window.devicePixelRatio));
-  canvas.height = Math.max(1, Math.round(bounds.height * window.devicePixelRatio));
-  context.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.round(bounds.width * pixelRatio));
+  canvas.height = Math.max(1, Math.round(bounds.height * pixelRatio));
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   context.clearRect(0, 0, bounds.width, bounds.height);
 
   for (const stroke of strokes) {
@@ -287,6 +288,13 @@ function drawStrokePreview(
 
 function clamp(value: number, min = 0, max = 1) {
   return Math.max(min, Math.min(max, value));
+}
+
+function isMeaningfulPoint(previous: { x: number; y: number } | null, next: { x: number; y: number }) {
+  if (!previous) return true;
+  const dx = next.x - previous.x;
+  const dy = next.y - previous.y;
+  return dx * dx + dy * dy >= 0.000004;
 }
 
 function upsertById<T extends { id: string }>(items: T[], item: T) {
@@ -392,13 +400,23 @@ export default function StatusComposer({
   useEffect(() => {
     if (activeMode !== "music") return;
     setIsSearchingMusic(true);
+    const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void loadMusic(musicQuery).then((tracks) => {
-        setMusicTracks(tracks);
-        setIsSearchingMusic(false);
-      });
+      void loadMusic(musicQuery, controller.signal)
+        .then((tracks) => {
+          setMusicTracks(tracks);
+          setIsSearchingMusic(false);
+        })
+        .catch((error) => {
+          if ((error as { name?: string })?.name !== "AbortError") {
+            setIsSearchingMusic(false);
+          }
+        });
     }, 360);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [activeMode, musicQuery]);
 
   const toggleAudienceUser = (userId: string) => {
@@ -528,10 +546,6 @@ export default function StatusComposer({
         points: [point],
       };
       eraserStrokeRef.current = eraserStroke;
-      setLayout((current) => ({
-        ...current,
-        eraserStrokes: [...current.eraserStrokes, eraserStroke],
-      }));
       return;
     }
     const nextEraserStroke: StoryEraserStroke = {
@@ -539,10 +553,6 @@ export default function StatusComposer({
       points: [...existing.points, point],
     };
     eraserStrokeRef.current = nextEraserStroke;
-    setLayout((current) => ({
-      ...current,
-      eraserStrokes: upsertById(current.eraserStrokes, nextEraserStroke),
-    }));
   };
 
   const beginStroke = (event: React.PointerEvent<HTMLElement>) => {
@@ -580,22 +590,19 @@ export default function StatusComposer({
     const erasing = drawingToolRef.current === "eraser";
     if (erasing) {
       const previousPoint = eraserStrokeRef.current?.points.at(-1) ?? null;
+      if (!isMeaningfulPoint(previousPoint, point)) return;
       appendEraserPoint(point);
       drawLiveSegment(previousPoint, point, Math.max(24, strokeWidth * 3), true);
       return;
     }
     if (!drawingStrokeRef.current) return;
     const previousPoint = drawingStrokeRef.current.points.at(-1) ?? null;
+    if (!isMeaningfulPoint(previousPoint, point)) return;
     drawingStrokeRef.current = {
       ...drawingStrokeRef.current,
       points: [...drawingStrokeRef.current.points, point],
     };
     if (previousPoint) drawLiveSegment(previousPoint, point, strokeWidth, false);
-    const activeStroke = drawingStrokeRef.current;
-    setLayout((current) => ({
-      ...current,
-      strokes: activeStroke ? upsertById(current.strokes, activeStroke) : current.strokes,
-    }));
   };
 
   const finishStroke = () => {

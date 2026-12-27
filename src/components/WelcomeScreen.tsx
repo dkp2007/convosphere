@@ -1,151 +1,103 @@
-import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Gamepad2, Lock, MessageSquare, Radio, Sparkles, Video, Zap } from "lucide-react";
 import BrandMark from "./BrandMark";
-import { APP_MOTTO, APP_NAME } from "../lib/brand";
+import { useThemeContext } from "../contexts/ThemeContext";
 
-const INTRO_DURATION_MS = 3800;
+type WelcomeScreenProps = {
+  onChoice: (mode: "login" | "signup") => void;
+  reducedMotion: boolean;
+};
 
-export function WelcomeScreen({ onComplete }: { onComplete: () => void }) {
-  const [progress, setProgress] = useState(0);
+const features = [
+  ["Chat and call", "Messages, groups, voice and video."],
+  ["Share moments", "Photo, video and text stories."],
+  ["Play together", "Chess, Word Clash and more."],
+] as const;
 
-  useEffect(() => {
-    const startTime = Date.now();
-    const interval = window.setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const pct = Math.min(100, Math.round((elapsed / INTRO_DURATION_MS) * 100));
-      setProgress(pct);
-      if (elapsed >= INTRO_DURATION_MS) {
-        window.clearInterval(interval);
-        onComplete();
-      }
-    }, 30);
-
-    return () => window.clearInterval(interval);
-  }, [onComplete]);
+export default function WelcomeScreen({ onChoice, reducedMotion }: WelcomeScreenProps) {
+  const { theme } = useThemeContext();
+  const isDark = theme === "dark";
+  const transition = {
+    duration: reducedMotion ? 0 : 0.25,
+    ease: [0.22, 1, 0.36, 1] as const,
+  };
 
   return (
     <motion.main
       data-intro-screen
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 0.98, filter: "blur(6px)" }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="fixed inset-0 z-50 flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[#070b12] px-6 text-white select-none"
+      initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: reducedMotion ? 0 : -12 }}
+      transition={transition}
+      className={isDark ? "min-h-[100dvh] bg-[#0f1724] text-[#f1f5f9]" : "min-h-[100dvh] bg-[#F1E6D2] text-[#1F2733]"}
     >
-      {/* Cosmic background ambient lighting */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,rgba(49,90,134,0.18),rgba(223,86,56,0.12)_45%,transparent_75%)]"
-      />
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[1120px] flex-col px-6 py-7 sm:px-8 lg:px-10">
+        <header className="flex items-center gap-3">
+          <BrandMark size="sm" className="h-10 w-10" imageClassName="h-full w-full" />
+          <span className={isDark ? "font-display text-xl font-semibold text-[#f1f5f9]" : "font-display text-xl font-semibold text-[#1F2733]"}>
+            ConvoSphere
+          </span>
+        </header>
 
-      {/* Floating subtle background watermark outlines (like Akshal's faint background geometry) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden opacity-[0.07]">
-        <MessageSquare className="absolute top-[12%] left-[10%] h-24 w-24 -rotate-12 stroke-[1]" />
-        <Lock className="absolute top-[18%] right-[14%] h-20 w-20 rotate-12 stroke-[1]" />
-        <Gamepad2 className="absolute bottom-[16%] left-[12%] h-24 w-24 rotate-6 stroke-[1]" />
-        <Radio className="absolute bottom-[20%] right-[12%] h-24 w-24 -rotate-6 stroke-[1]" />
-        <Sparkles className="absolute top-[48%] left-[6%] h-14 w-14 stroke-[1]" />
-        <Video className="absolute top-[42%] right-[8%] h-16 w-16 stroke-[1]" />
-      </div>
+        <section className="grid flex-1 items-center gap-12 py-10 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-16">
+          <div className="max-w-[620px]">
+            <h1 className={isDark ? "font-display text-[40px] font-semibold leading-[1.04] tracking-[-0.04em] text-[#f1f5f9] sm:text-[52px] lg:text-[64px]" : "font-display text-[40px] font-semibold leading-[1.04] tracking-[-0.04em] text-[#1F2733] sm:text-[52px] lg:text-[64px]"}>
+              Private conversations, in sync.
+            </h1>
+            <p className={isDark ? "mt-6 max-w-lg text-base leading-7 text-[#a7b3c4] sm:text-lg" : "mt-6 max-w-lg text-base leading-7 text-[#4A5260] sm:text-lg"}>
+              One place to chat, call and play with your people. Free to use.
+            </p>
 
-      <div className="relative z-10 flex w-full max-w-xl flex-col items-center text-center">
-        {/* Glowing Circular Logo Emblem (Akshal Style) */}
-        <motion.div
-          initial={{ scale: 0.55, opacity: 0, y: 16 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="relative mb-7 flex h-32 w-32 items-center justify-center"
-        >
-          {/* Animated Neon Glowing Aura Rings */}
-          <motion.div
-            aria-hidden="true"
-            className="absolute inset-[-14%] rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.35),rgba(255,92,119,0.2),transparent_70%)] blur-xl"
-            animate={{ scale: [0.92, 1.12, 0.92], opacity: [0.5, 0.9, 0.5] }}
-            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-          />
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => onChoice("signup")}
+                className="inline-flex h-[52px] items-center justify-center rounded-[14px] bg-[#B93A24] px-6 text-sm font-semibold text-white transition hover:bg-[#a83220] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B93A24]"
+              >
+                Create account
+              </button>
+              <button
+                type="button"
+                onClick={() => onChoice("login")}
+                className={isDark ? "inline-flex h-[52px] items-center justify-center rounded-[14px] border border-[#31435c] bg-transparent px-6 text-sm font-semibold text-[#f1f5f9] transition hover:bg-[#182638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff7d93]" : "inline-flex h-[52px] items-center justify-center rounded-[14px] border border-[#E2D3B8] bg-transparent px-6 text-sm font-semibold text-[#1F2733] transition hover:bg-[#FFFDF7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B93A24]"}
+              >
+                Log in
+              </button>
+            </div>
 
-          {/* Badge Outer Glass Disc with Neon Border */}
-          <div className="relative flex h-full w-full items-center justify-center rounded-full border-2 border-cyan-400/40 bg-gradient-to-b from-[#131d2e] to-[#0a0f1a] p-4 shadow-[0_0_35px_rgba(56,189,248,0.3),inset_0_1px_1px_rgba(255,255,255,0.2)]">
-            <motion.div
-              animate={{ y: [0, -3, 0] }}
-              transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut" }}
-              className="flex h-full w-full items-center justify-center"
-            >
-              <BrandMark size="lg" className="h-20 w-20" imageClassName="h-full w-full object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.4)]" />
-            </motion.div>
+            <div className="mt-12 grid gap-6 sm:grid-cols-3 sm:gap-5">
+              {features.map(([title, description]) => (
+                <div key={title}>
+                  <h2 className={isDark ? "font-display text-base font-semibold text-[#f1f5f9]" : "font-display text-base font-semibold text-[#1F2733]"}>{title}</h2>
+                  <p className={isDark ? "mt-2 text-sm leading-5 text-[#a7b3c4]" : "mt-2 text-sm leading-5 text-[#4A5260]"}>{description}</p>
+                </div>
+              ))}
+            </div>
           </div>
-        </motion.div>
 
-        {/* Large Bold Capitalized Wordmark */}
-        <motion.h1
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="font-display text-3xl font-black uppercase tracking-[0.24em] text-white sm:text-4xl"
-        >
-          {APP_NAME}
-        </motion.h1>
+          <div aria-hidden="true" className={isDark ? "mx-auto w-full max-w-[440px] rounded-[28px] border border-[#31435c] bg-[#182638] p-5 shadow-[0_24px_64px_rgba(0,0,0,0.24)]" : "mx-auto w-full max-w-[440px] rounded-[28px] border border-[#E2D3B8] bg-[#FFFDF7] p-5 shadow-[0_24px_64px_rgba(86,60,31,0.12)]"}>
+            <div className={isDark ? "flex items-center gap-3 border-b border-[#31435c] pb-4" : "flex items-center gap-3 border-b border-[#E2D3B8] pb-4"}>
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#B93A24] text-sm font-semibold text-white">W</div>
+              <div>
+                <p className={isDark ? "font-display text-base font-semibold text-[#f1f5f9]" : "font-display text-base font-semibold text-[#1F2733]"}>Weekend plan</p>
+                <p className={isDark ? "mt-0.5 text-xs text-[#a7b3c4]" : "mt-0.5 text-xs text-[#4A5260]"}>4 people</p>
+              </div>
+            </div>
 
-        {/* Hero Headline with Gradient Accent */}
-        <motion.h2
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.45, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-4 text-xl font-bold tracking-normal sm:text-2xl text-slate-100"
-        >
-          Speak freely, <span className="bg-gradient-to-r from-[#38bdf8] via-[#ff5c77] to-[#fbbf24] bg-clip-text text-transparent">connect deeply</span>
-        </motion.h2>
-
-        {/* Subtitle */}
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.65, duration: 0.5 }}
-          className="mt-2 max-w-md text-xs font-normal leading-relaxed text-slate-400 sm:text-sm"
-        >
-          {APP_MOTTO}
-        </motion.p>
-
-        {/* Akshal-style Feature Pills / Badges */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.85, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-6 flex flex-wrap items-center justify-center gap-2.5"
-        >
-          <div className="inline-flex items-center gap-2 rounded-full border border-slate-700/60 bg-slate-900/60 px-3.5 py-1.5 text-xs text-slate-300 backdrop-blur-md shadow-sm">
-            <Lock className="h-3.5 w-3.5 text-emerald-400" />
-            <span>End-to-end encrypted</span>
+            <div className="space-y-3 py-5">
+              <p className={isDark ? "w-fit max-w-[82%] rounded-[16px] rounded-tl-sm bg-[#24344a] px-4 py-3 text-sm leading-5 text-[#f1f5f9]" : "w-fit max-w-[82%] rounded-[16px] rounded-tl-sm bg-[#F4EBDA] px-4 py-3 text-sm leading-5 text-[#1F2733]"}>Movie night on Saturday?</p>
+              <p className="ml-auto w-fit max-w-[82%] rounded-[16px] rounded-tr-sm bg-[#1F2733] px-4 py-3 text-sm leading-5 text-white">Yes! I&apos;ll bring snacks.</p>
+              <p className={isDark ? "w-fit max-w-[82%] rounded-[16px] rounded-tl-sm bg-[#24344a] px-4 py-3 text-sm leading-5 text-[#f1f5f9]" : "w-fit max-w-[82%] rounded-[16px] rounded-tl-sm bg-[#F4EBDA] px-4 py-3 text-sm leading-5 text-[#1F2733]"}>Chess while we wait for the others?</p>
+              <p className="ml-auto w-fit max-w-[82%] rounded-[16px] rounded-tr-sm bg-[#1F2733] px-4 py-3 text-sm leading-5 text-white">You&apos;re on.</p>
+            </div>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-slate-700/60 bg-slate-900/60 px-3.5 py-1.5 text-xs text-slate-300 backdrop-blur-md shadow-sm">
-            <Zap className="h-3.5 w-3.5 text-cyan-400" />
-            <span>Real-time & ultra fast</span>
-          </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-slate-700/60 bg-slate-900/60 px-3.5 py-1.5 text-xs text-slate-300 backdrop-blur-md shadow-sm">
-            <Gamepad2 className="h-3.5 w-3.5 text-rose-400" />
-            <span>ConvoCade & media sync</span>
-          </div>
-        </motion.div>
+        </section>
 
-        {/* Glowing Progress Bar at Bottom */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 1, duration: 0.4 }}
-          className="mt-8 flex flex-col items-center gap-2"
-        >
-          <div className="h-1.5 w-48 overflow-hidden rounded-full border border-slate-800 bg-slate-900 shadow-inner">
-            <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-[#df5638] via-[#a855f7] to-[#38bdf8] shadow-[0_0_14px_rgba(56,189,248,0.7)]"
-              style={{ width: `${progress}%` }}
-              transition={{ ease: "linear" }}
-            />
-          </div>
-        </motion.div>
+        <footer className={isDark ? "flex items-center justify-center gap-3 border-t border-[#31435c] pt-5 text-xs text-[#a7b3c4]" : "flex items-center justify-center gap-3 border-t border-[#E2D3B8] pt-5 text-xs text-[#4A5260]"}>
+          <a href="/terms-of-service.html" target="_blank" rel="noreferrer" className="transition hover:text-[#B93A24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B93A24]">Terms</a>
+          <span aria-hidden="true">·</span>
+          <a href="/privacy-policy.html" target="_blank" rel="noreferrer" className="transition hover:text-[#B93A24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B93A24]">Privacy</a>
+        </footer>
       </div>
     </motion.main>
   );
 }
-
-export default WelcomeScreen;

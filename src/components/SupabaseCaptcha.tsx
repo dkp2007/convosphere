@@ -24,6 +24,7 @@ declare global {
           "error-callback": () => void;
           theme?: "light" | "dark" | "auto";
           size?: "normal" | "compact" | "flexible";
+          appearance?: "always" | "execute" | "interaction-only";
         }
       ) => string;
       reset: (widgetId?: string) => void;
@@ -78,6 +79,7 @@ export function SupabaseCaptcha({
           sitekey: siteKey,
           theme,
           size: "flexible",
+          appearance: "interaction-only",
           callback: onToken,
           "expired-callback": () => onToken(""),
           "error-callback": () => onToken(""),
@@ -112,10 +114,10 @@ export function SupabaseCaptcha({
   }
 
   return (
-    <div className="mt-3 flex min-h-[78px] w-full items-center justify-center overflow-hidden border border-[var(--app-border)] bg-[var(--app-panel)] px-3 py-2">
+    <div className="mt-1 flex w-full items-center justify-center overflow-hidden px-1 py-0">
       <div
         ref={containerRef}
-        className="flex min-h-[65px] w-full min-w-0 items-center justify-center [&>iframe]:!mx-auto [&>iframe]:!max-w-full"
+        className="flex w-full min-w-0 items-center justify-center [&>iframe]:!mx-auto [&>iframe]:!max-w-full"
         data-supabase-captcha={provider}
       />
     </div>

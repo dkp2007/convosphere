@@ -98,9 +98,9 @@ export default function StoriesTab({
                 )}
               >
                 {story.mediaType === "image" ? (
-                  <img src={story.mediaUrl} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+                  <img src={story.mediaUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
                 ) : (
-                  <video src={story.mediaUrl} className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+                  <video src={story.mediaUrl} preload="metadata" muted playsInline className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/78 via-black/18 to-black/20" />
                 <div className="relative z-10 flex h-full flex-col justify-between p-3">

@@ -665,7 +665,6 @@ function publicUser(row: Json) {
     bio: row.bio ?? "",
     avatarUrl: row.avatarUrl ?? "",
     virtualNumber: row.virtualNumber ?? "",
-    phoneVerified: Boolean(row.phoneVerified),
     termsAccepted: Boolean(row.termsAcceptedAt),
     privacyAccepted: Boolean(row.privacyAcceptedAt),
     enrollmentCompleted: Boolean(row.enrollmentCompletedAt && row.virtualNumber),
@@ -871,14 +870,9 @@ function isVerifiedSupabaseEmail(authUser: any) {
   return Boolean(authUser?.email_confirmed_at || authUser?.app_metadata?.provider === "google");
 }
 
-function isVerifiedSupabasePhone(authUser: any) {
-  return Boolean(authUser?.phone && authUser?.phone_confirmed_at);
-}
-
 function hasCompletedEnrollment(user: Json) {
   return Boolean(
     user.virtualNumber &&
-    user.phoneVerified &&
     user.termsAcceptedAt &&
     user.privacyAcceptedAt &&
     user.enrollmentCompletedAt
@@ -887,8 +881,8 @@ function hasCompletedEnrollment(user: Json) {
 
 function enrollmentStatus(user: Json, authUser: any) {
   return {
+    email: String(authUser?.email ?? user.email ?? ""),
     emailVerified: isVerifiedSupabaseEmail(authUser),
-    phoneVerified: Boolean(user.phoneVerified && isVerifiedSupabasePhone(authUser)),
     termsAccepted: Boolean(user.termsAcceptedAt),
     privacyAccepted: Boolean(user.privacyAcceptedAt),
     enrolled: hasCompletedEnrollment(user),
@@ -946,7 +940,6 @@ async function findOrCreateSupabaseProfile(args: Json, authUser: Awaited<ReturnT
     throw new Error("Supabase auth session is required.");
   }
   const email = authUser?.email ?? String(args.email ?? "").trim().toLowerCase();
-  const verifiedPhone = isVerifiedSupabasePhone(authUser) ? String(authUser?.phone ?? "") : "";
   const metadata = authUser?.user_metadata ?? {};
   const displayName =
     String(args.displayName ?? metadata.display_name ?? metadata.name ?? "").trim() ||
@@ -965,9 +958,6 @@ async function findOrCreateSupabaseProfile(args: Json, authUser: Awaited<ReturnT
       externalAuthProvider: "supabase",
       externalAuthSubject: subject,
       googleConnected: authUser?.app_metadata?.provider === "google",
-      phone: verifiedPhone,
-      phoneVerified: Boolean(verifiedPhone),
-      phoneVerifiedAt: verifiedPhone ? nowMs() : null,
       isOnline: true,
       lastSeenAt: nowMs(),
     });
@@ -978,7 +968,6 @@ async function findOrCreateSupabaseProfile(args: Json, authUser: Awaited<ReturnT
       externalAuthProvider: "supabase",
       externalAuthSubject: subject,
       googleConnected: Boolean(user.googleConnected || authUser?.app_metadata?.provider === "google"),
-      ...(verifiedPhone ? { phone: verifiedPhone, phoneVerified: true, phoneVerifiedAt: nowMs() } : {}),
       isOnline: true,
       lastSeenAt: nowMs(),
     })) ?? user;
@@ -1005,9 +994,6 @@ async function handleAuth(path: string, args: Json, authUser: Awaited<ReturnType
     if (!isVerifiedSupabaseEmail(authUser)) {
       return { ok: false, error: "Verify your email address before completing enrollment." };
     }
-    if (!isVerifiedSupabasePhone(authUser)) {
-      return { ok: false, error: "Verify your mobile number before completing enrollment." };
-    }
     if (!args.acceptTerms || !args.acceptPrivacy) {
       return { ok: false, error: "Accept the Terms of Service and Privacy Policy to continue." };
     }
@@ -1015,9 +1001,6 @@ async function handleAuth(path: string, args: Json, authUser: Awaited<ReturnType
     let user = await findOrCreateSupabaseProfile(args, authUser);
     const acceptedAt = nowMs();
     user = (await updateRecord("users", String(user.id), {
-      phone: String(authUser.phone ?? ""),
-      phoneVerified: true,
-      phoneVerifiedAt: acceptedAt,
       termsAcceptedAt: user.termsAcceptedAt ?? acceptedAt,
       privacyAcceptedAt: user.privacyAcceptedAt ?? acceptedAt,
     })) ?? user;
