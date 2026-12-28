@@ -84,16 +84,16 @@ function MessageBubble({
   const isLightTheme = theme === "light";
 
   const bubbleColor = own
-    ? "bg-[var(--app-accent)] border border-[rgba(255,255,255,0.16)] shadow-sm dark:shadow-[0_4px_16px_rgba(255,92,119,0.22)]"
-    : "bg-[var(--app-panel)] border border-app shadow-sm";
-  const bubbleTextColor = own ? "text-white" : "text-app";
-  const mutedTextColor = own ? "text-white/80" : "text-app-muted";
+    ? "bg-primary border border-transparent"
+    : "bg-surface border border-border";
+  const bubbleTextColor = own ? "text-primary-foreground" : "text-foreground";
+  const mutedTextColor = own ? "text-primary-foreground/80" : "text-muted";
   const tickColor = own
     ? message.status === "read"
-      ? "text-cyan-200"
-      : "text-white/70"
+      ? "text-accent"
+      : "text-primary-foreground/80"
     : message.status === "read"
-      ? "text-[var(--app-cyan)]"
+      ? "text-primary"
       : "text-app-muted";
   const isLocalPending = ["queued", "sending", "failed", "conflict"].includes(message.status);
   const localStatusLabel =
@@ -107,7 +107,7 @@ function MessageBubble({
             ? "Needs review"
             : null;
   const textCardClass = own
-    ? "bg-white/10 text-white border border-white/15"
+    ? "bg-surface text-foreground border border-border"
     : "bg-panel-soft text-app border border-app";
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -187,7 +187,7 @@ function MessageBubble({
           className={cn(
             "font-semibold",
             message.status === "conflict" || message.status === "failed"
-              ? "text-rose-200"
+              ? "text-danger"
               : mutedTextColor
           )}
         >

@@ -11,7 +11,7 @@ import { useMutation, useQuery } from "../../lib/supabaseBackend";
 import toast from "react-hot-toast";
 import { formatDistanceToNowStrict } from "date-fns";
 import jsQR from "jsqr";
-import { ArrowLeft, Ban, Camera, Check, ExternalLink, Flag, Loader2, LogOut, Moon, Palette, QrCode, ShieldCheck, SunMedium, Wand2, X, Youtube } from "lucide-react";
+import { ArrowLeft, Ban, Camera, Check, ExternalLink, Flag, Loader2, LogOut, Monitor, Moon, Palette, QrCode, ShieldCheck, SunMedium, Wand2, X, Youtube } from "lucide-react";
 import Avatar from "../../components/Avatar";
 import BrandMark from "../../components/BrandMark";
 import ConnectionsTab from "../../components/ConnectionsTab";
@@ -33,6 +33,7 @@ import type {
   UserSettings,
 } from "../../lib/appTypes";
 import { getDefaultBrandColor } from "../../lib/brandColor";
+import { useThemeContext } from "../../contexts/ThemeContext";
 import { formatKeyFingerprint } from "../../utils/crypto";
 import { cn } from "../../utils/cn";
 import {
@@ -415,7 +416,7 @@ function LinkedDeviceQrScanner({
               ) : null}
             </div>
           </div>
-          <div className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--app-accent)] px-4 py-2 text-sm font-semibold text-white">
+          <div className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--app-accent)] px-4 py-2 text-sm font-semibold text-primary-foreground">
             {isApproving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
             {isApproving ? "Linking..." : "Ready to link"}
           </div>
@@ -490,6 +491,7 @@ export default function SettingsTab({
   handleReportUser,
   handleOpenChat,
 }: SettingsTabProps) {
+  const { themePreference, setThemePreference } = useThemeContext();
   const [appealReason, setAppealReason] = useState("");
   const [appealTargetType, setAppealTargetType] = useState<
     "account_restriction" | "report_action" | "content_removal" | "other"
@@ -559,7 +561,7 @@ export default function SettingsTab({
                               SoundManager.playModalOpen();
                               setSettingsView("connections");
                             }}
-                            className="flex w-full items-center justify-between rounded-[1.35rem] border border-cyan-400/18 bg-[linear-gradient(135deg,rgba(10,160,255,0.14),rgba(255,255,255,0.03))] px-4 py-4 text-left shadow-[0_16px_36px_rgba(10,160,255,0.12)] transition hover:bg-[linear-gradient(135deg,rgba(10,160,255,0.18),rgba(255,255,255,0.05))]"
+                            className="flex w-full items-center justify-between rounded-[1.35rem] border border-primary/40 bg-[linear-gradient(135deg,rgba(10,160,255,0.14),rgba(255,255,255,0.03))] px-4 py-4 text-left shadow-[0_16px_36px_rgba(10,160,255,0.12)] transition hover:bg-[linear-gradient(135deg,rgba(10,160,255,0.18),rgba(255,255,255,0.05))]"
                           >
                             <div className="flex items-center gap-4">
                               <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-app bg-[color:rgba(6,182,212,0.12)] text-[var(--app-cyan)]">
@@ -617,7 +619,7 @@ export default function SettingsTab({
                               type="button"
                               onClick={() => avatarInputRef.current?.click()}
                               disabled={isUploadingAvatar}
-                              className="rounded-full bg-[var(--app-cyan)] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_16px_36px_rgba(6,182,212,0.24)] transition hover:-translate-y-0.5 hover:brightness-105 disabled:opacity-60"
+                              className="rounded-full bg-[var(--app-cyan)] px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-[0_16px_36px_rgba(6,182,212,0.24)] transition hover:-translate-y-0.5 hover:brightness-105 disabled:opacity-60"
                             >
                               {isUploadingAvatar ? "Uploading..." : "Upload avatar"}
                             </button>
@@ -690,7 +692,7 @@ export default function SettingsTab({
 
                         <button
                           type="submit"
-                          className="mt-4 rounded-full bg-[var(--app-cyan)] py-3 font-medium text-white shadow-lg shadow-cyan-500/20 transition hover:-translate-y-0.5 hover:brightness-105"
+                          className="mt-4 rounded-full bg-[var(--app-cyan)] py-3 font-medium text-primary-foreground shadow-lg  transition hover:-translate-y-0.5 hover:brightness-105"
                         >
                           Save Profile
                         </button>
@@ -707,152 +709,111 @@ export default function SettingsTab({
                     {settingsView === "appearance" && (
                       <div className="flex flex-col gap-6 p-6">
                         <div>
-                          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--app-accent)]">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
                             Theme System
                           </p>
-                          <h2 className="mt-1 font-display text-xl font-semibold text-app">Appearance & Styling</h2>
-                          <p className="mt-1 text-xs text-app-muted leading-relaxed">
-                            ConvoSphere features two synchronized aesthetic designs. Choose your preferred display mode or switch any time.
+                          <h2 className="mt-1 font-display text-xl font-semibold text-foreground">Appearance & Styling</h2>
+                          <p className="mt-1 text-xs leading-relaxed text-muted">
+                            Choose Light, Dark, or follow your System setting. Your preference is saved and applied before first paint.
                           </p>
                         </div>
 
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          {/* Light Mode Card */}
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => {
-                              if (theme !== "light") {
-                                toggleTheme();
-                                SoundManager.playUIClick();
-                              }
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                if (theme !== "light") {
-                                  toggleTheme();
+                        <div className="grid gap-3">
+                          {([
+                            {
+                              id: "light",
+                              title: "Light",
+                              subtitle: "Always use light surfaces",
+                              Icon: SunMedium,
+                              swatches: ["#FBFCF8", "#FFFFFF", "#163F35", "#F2A900"],
+                            },
+                            {
+                              id: "dark",
+                              title: "Dark",
+                              subtitle: "Always use dark surfaces",
+                              Icon: Moon,
+                              swatches: ["#101D19", "#172A24", "#5FC2A0", "#F2B731"],
+                            },
+                            {
+                              id: "system",
+                              title: "System",
+                              subtitle: `Matches device (currently ${theme})`,
+                              Icon: Monitor,
+                              swatches: ["#FBFCF8", "#163F35", "#101D19", "#5FC2A0"],
+                            },
+                          ] as const).map(({ id, title, subtitle, Icon, swatches }) => {
+                            const selected = themePreference === id;
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                aria-pressed={selected}
+                                onClick={() => {
+                                  setThemePreference(id);
                                   SoundManager.playUIClick();
-                                }
-                              }
-                            }}
-                            className={cn(
-                              "group relative flex flex-col overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 cursor-pointer",
-                              theme === "light"
-                                ? "border-[var(--app-accent)] bg-panel-soft shadow-md ring-2 ring-[var(--app-accent)]/30"
-                                : "border-app bg-panel-soft/50 hover:bg-panel-soft hover:border-app"
-                            )}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#df5638]/15 text-[#df5638]">
-                                <SunMedium className="h-5 w-5 transition-transform duration-300 group-hover:rotate-45" />
-                              </span>
-                              {theme === "light" ? (
-                                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--app-accent)] text-white shadow-sm">
-                                  <Check className="h-3.5 w-3.5" />
-                                </span>
-                              ) : (
-                                <span className="text-[11px] font-semibold uppercase tracking-wider text-app-muted">Select</span>
-                              )}
-                            </div>
-
-                            <div className="mt-4">
-                              <h3 className="text-base font-semibold text-app">Light Mode</h3>
-                              <p className="text-xs text-[var(--app-accent)] font-medium">Warm Editorial</p>
-                              <p className="mt-1.5 text-xs leading-relaxed text-app-muted">
-                                Crisp, warm editorial aesthetic with elegant cream paper canvases, coral-crimson accents, and refined borders.
-                              </p>
-                            </div>
-
-                            {/* Mini preview bar */}
-                            <div className="mt-4 rounded-xl border border-[#d8c8ae] bg-[#f5eddf] p-3 text-[#1e2730] shadow-inner">
-                              <div className="flex items-center justify-between">
-                                <span className="h-2.5 w-12 rounded-full bg-[#df5638]" />
-                                <span className="text-[10px] font-bold text-[#68716b]">#F5EDDF</span>
-                              </div>
-                              <div className="mt-2 flex gap-1.5">
-                                <span className="h-4 flex-1 rounded bg-[#fffaf0] border border-[#d8c8ae]" />
-                                <span className="h-4 flex-1 rounded bg-[#df5638]" />
-                                <span className="h-4 flex-1 rounded bg-[#315a86]" />
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Dark Mode Card */}
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => {
-                              if (theme !== "dark") {
-                                toggleTheme();
-                                SoundManager.playUIClick();
-                              }
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                if (theme !== "dark") {
-                                  toggleTheme();
-                                  SoundManager.playUIClick();
-                                }
-                              }
-                            }}
-                            className={cn(
-                              "group relative flex flex-col overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 cursor-pointer",
-                              theme === "dark"
-                                ? "border-[var(--app-accent)] bg-panel-soft shadow-md ring-2 ring-[var(--app-accent)]/30 dark:shadow-[0_0_20px_rgba(255,92,119,0.2)]"
-                                : "border-app bg-panel-soft/50 hover:bg-panel-soft hover:border-app"
-                            )}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#38bdf8]/15 text-[#38bdf8]">
-                                <Moon className="h-5 w-5 transition-transform duration-300 group-hover:-rotate-12" />
-                              </span>
-                              {theme === "dark" ? (
-                                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--app-accent)] text-white shadow-sm">
-                                  <Check className="h-3.5 w-3.5" />
-                                </span>
-                              ) : (
-                                <span className="text-[11px] font-semibold uppercase tracking-wider text-app-muted">Select</span>
-                              )}
-                            </div>
-
-                            <div className="mt-4">
-                              <h3 className="text-base font-semibold text-app">Dark Mode</h3>
-                              <p className="text-xs text-[var(--app-accent)] font-medium">Midnight Sapphire</p>
-                              <p className="mt-1.5 text-xs leading-relaxed text-app-muted">
-                                Obsidian and deep sapphire canvases with luminous coral highlights, cyan accents, and elevated dark surfaces.
-                              </p>
-                            </div>
-
-                            {/* Mini preview bar */}
-                            <div className="mt-4 rounded-xl border border-[#263852] bg-[#0d1520] p-3 text-[#f1f5f9] shadow-inner">
-                              <div className="flex items-center justify-between">
-                                <span className="h-2.5 w-12 rounded-full bg-[#ff5c77]" />
-                                <span className="text-[10px] font-bold text-[#94a3b8]">#0D1520</span>
-                              </div>
-                              <div className="mt-2 flex gap-1.5">
-                                <span className="h-4 flex-1 rounded bg-[#162336] border border-[#263852]" />
-                                <span className="h-4 flex-1 rounded bg-[#ff5c77]" />
-                                <span className="h-4 flex-1 rounded bg-[#38bdf8]" />
-                              </div>
-                            </div>
-                          </div>
+                                }}
+                                className={cn(
+                                  "group flex flex-col gap-3 rounded-2xl border p-4 text-left transition-[transform,opacity]",
+                                  selected
+                                    ? "border-primary bg-raised ring-2 ring-primary/30"
+                                    : "border-border bg-surface hover:bg-raised"
+                                )}
+                              >
+                                <div className="flex w-full items-center justify-between gap-3">
+                                  <div className="flex items-center gap-3">
+                                    <span
+                                      className={cn(
+                                        "flex h-9 w-9 items-center justify-center rounded-xl border border-border",
+                                        selected ? "bg-primary text-primary-foreground" : "bg-raised text-foreground"
+                                      )}
+                                    >
+                                      <Icon className="h-4 w-4" />
+                                    </span>
+                                    <div>
+                                      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+                                      <p className="text-xs text-muted">{subtitle}</p>
+                                    </div>
+                                  </div>
+                                  {selected ? (
+                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                                      <Check className="h-3.5 w-3.5" />
+                                    </span>
+                                  ) : (
+                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">Select</span>
+                                  )}
+                                </div>
+                                <div className="flex gap-1.5" aria-hidden="true">
+                                  {swatches.map((swatch, idx) => (
+                                    <span
+                                      key={`${id}-${idx}`}
+                                      className="h-4 flex-1 rounded border border-border"
+                                      style={{ backgroundColor: swatch }}
+                                    />
+                                  ))}
+                                </div>
+                              </button>
+                            );
+                          })}
                         </div>
 
-                        {/* Live sample chat bubble preview */}
-                        <div className="rounded-2xl border border-app bg-panel-soft p-4">
-                          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-app-muted">
+                        <div className="rounded-2xl border border-border bg-raised p-4">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
                             Live Theme Preview
                           </p>
-                          <div className="mt-3 flex flex-col gap-2 rounded-xl border border-app bg-app p-4">
+                          <div className="mt-3 flex flex-col gap-2 rounded-xl border border-border bg-background p-4">
                             <div className="flex justify-start">
-                              <div className="max-w-[80%] rounded-2xl rounded-bl-sm border border-app bg-[var(--app-panel)] px-3.5 py-2 text-xs text-app shadow-sm">
-                                Welcome to ConvoSphere! How does the interface look?
+                              <div className="max-w-[80%] rounded-2xl rounded-bl-sm border border-border bg-surface px-3.5 py-2 text-xs text-foreground">
+                                Welcome to ConvoSphere! How does the theme look?
                               </div>
                             </div>
                             <div className="flex justify-end">
-                              <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-[var(--app-accent)] px-3.5 py-2 text-xs text-white shadow-sm">
-                                Crystal clear contrast in {theme === "dark" ? "Dark Mode" : "Light Mode"}. Meticulously synchronized!
+                              <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-primary px-3.5 py-2 text-xs text-primary-foreground">
+                                Readable contrast in {theme === "dark" ? "Dark" : "Light"} mode ({themePreference}).
                               </div>
+                            </div>
+                            <div className="mt-1 flex items-center gap-2">
+                              <span className="rounded-full bg-accent px-2.5 py-1 text-[10px] font-semibold text-accent-foreground">Accent</span>
+                              <span className="rounded-full bg-danger px-2.5 py-1 text-[10px] font-semibold text-danger-foreground">Danger</span>
                             </div>
                           </div>
                         </div>
@@ -888,7 +849,7 @@ export default function SettingsTab({
                                 <span className="text-[16px] text-app">{label}</span>
                                 {desc && <span className="mt-0.5 text-[13px] leading-snug text-app-muted">{desc}</span>}
                               </div>
-                              <div className={cn("relative flex h-5 w-9 shrink-0 items-center rounded-full transition-colors", isChecked ? "bg-[var(--app-cyan)]" : "bg-[#cbd5e1]")}>
+                              <div className={cn("relative flex h-5 w-9 shrink-0 items-center rounded-full transition-[transform,opacity]", isChecked ? "bg-[var(--app-cyan)]" : "bg-[#cbd5e1]")}>
                                 <span className={cn("inline-block h-3.5 w-3.5 rounded-full bg-[var(--app-panel)] transition-transform", isChecked ? "translate-x-5" : "translate-x-1")} />
                               </div>
                             </div>
@@ -917,11 +878,11 @@ export default function SettingsTab({
                                 )}
                               >
                                 <div className="flex items-center justify-between">
-                                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#df5638]/15 text-[#df5638]">
+                                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
                                     <SunMedium className="h-4 w-4" />
                                   </span>
                                   {theme === "light" && (
-                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--app-accent)] text-white">
+                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--app-accent)] text-primary-foreground">
                                       <Check className="h-3 w-3" />
                                     </span>
                                   )}
@@ -946,11 +907,11 @@ export default function SettingsTab({
                                 )}
                               >
                                 <div className="flex items-center justify-between">
-                                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#38bdf8]/15 text-[#38bdf8]">
+                                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
                                     <Moon className="h-4 w-4" />
                                   </span>
                                   {theme === "dark" && (
-                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--app-accent)] text-white">
+                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--app-accent)] text-primary-foreground">
                                       <Check className="h-3 w-3" />
                                     </span>
                                   )}
@@ -1091,7 +1052,7 @@ export default function SettingsTab({
                                         <p className="mt-1 text-xs text-app-muted">{tone.description}</p>
                                       </div>
                                       {soundPreferences.notificationTone === tone.id ? (
-                                        <span className="rounded-full bg-[var(--app-cyan)] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white">
+                                        <span className="rounded-full bg-[var(--app-cyan)] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground">
                                           Active
                                         </span>
                                       ) : null}
@@ -1166,7 +1127,7 @@ export default function SettingsTab({
                                         <p className="mt-1 text-xs text-app-muted">{tone.description}</p>
                                       </div>
                                       {soundPreferences.ringtoneTone === tone.id ? (
-                                        <span className="rounded-full bg-[var(--app-cyan)] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white">
+                                        <span className="rounded-full bg-[var(--app-cyan)] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground">
                                           Active
                                         </span>
                                       ) : null}
@@ -1246,11 +1207,11 @@ export default function SettingsTab({
                                   )}
                                 >
                                   <div className="flex items-center justify-between">
-                                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#df5638]/15 text-[#df5638]">
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/15 text-primary">
                                       <SunMedium className="h-4 w-4" />
                                     </span>
                                     {theme === "light" && (
-                                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--app-accent)] text-white">
+                                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--app-accent)] text-primary-foreground">
                                         <Check className="h-3 w-3" />
                                       </span>
                                     )}
@@ -1275,11 +1236,11 @@ export default function SettingsTab({
                                   )}
                                 >
                                   <div className="flex items-center justify-between">
-                                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#38bdf8]/15 text-[#38bdf8]">
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/15 text-primary">
                                       <Moon className="h-4 w-4" />
                                     </span>
                                     {theme === "dark" && (
-                                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--app-accent)] text-white">
+                                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--app-accent)] text-primary-foreground">
                                         <Check className="h-3 w-3" />
                                       </span>
                                     )}
@@ -1394,8 +1355,8 @@ export default function SettingsTab({
                                         device.revokedAt
                                           ? "bg-[var(--app-accent)]/10 text-[var(--app-accent)]"
                                           : device.verifiedAt
-                                            ? "bg-emerald-500/12 text-emerald-600"
-                                            : "bg-amber-500/12 text-amber-600"
+                                            ? "bg-primary/15 text-primary"
+                                            : "bg-accent text-accent-foreground"
                                       )}>
                                         {device.revokedAt ? "Revoked" : device.verifiedAt ? "Verified" : "Unverified"}
                                       </span>
@@ -1418,13 +1379,13 @@ export default function SettingsTab({
                             </div>
                           </div>
                           {keyChangeEvents.length > 0 ? (
-                            <div className="mt-4 rounded-[1.25rem] border border-amber-400/30 bg-amber-500/10 p-4">
-                              <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-amber-700">
+                            <div className="mt-4 rounded-[1.25rem] border border-accent/50 bg-accent p-4">
+                              <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-accent-foreground">
                                 Key change history
                               </p>
-                              <div className="mt-3 space-y-2 text-xs text-amber-800">
+                              <div className="mt-3 space-y-2 text-xs text-accent-foreground">
                                 {keyChangeEvents.slice(0, 4).map((event) => (
-                                  <div key={event.id} className="rounded-xl bg-amber-100/50 px-3 py-2">
+                                  <div key={event.id} className="rounded-xl bg-accent px-3 py-2">
                                     <p>{event.deviceName || "Device"} changed keys {formatDistanceToNowStrict(event.createdAt, { addSuffix: true })}</p>
                                     <p className="mt-1 font-mono">
                                       {formatKeyFingerprint(event.nextPublicKeyFingerprint).slice(0, 39)}
@@ -1509,7 +1470,7 @@ export default function SettingsTab({
                           <button
                             type="button"
                             onClick={() => void deleteAccount()}
-                            className="rounded-full bg-[var(--app-accent)] px-5 py-3 text-sm font-medium text-white transition hover:brightness-110"
+                            className="rounded-full bg-[var(--app-accent)] px-5 py-3 text-sm font-medium text-primary-foreground transition hover:brightness-110"
                           >
                             Delete account
                           </button>
@@ -1619,8 +1580,8 @@ export default function SettingsTab({
                               type="button"
                               onClick={handleChatBackupToggle}
                               className={cn(
-                                "relative mt-1 flex h-5 w-9 shrink-0 items-center rounded-full transition-colors",
-                                chatCacheEnabled ? "bg-[var(--app-cyan)]" : "bg-[#cbd5e1]"
+                                "relative mt-1 flex h-5 w-9 shrink-0 items-center rounded-full transition-[transform,opacity]",
+                                chatCacheEnabled ? "bg-primary" : "bg-border"
                               )}
                               aria-pressed={chatCacheEnabled}
                               aria-label="Toggle session chat cache"
@@ -1650,7 +1611,7 @@ export default function SettingsTab({
                               type="button"
                               onClick={() => void handleBackupChatsToDrive()}
                               disabled={isBackingUpChats}
-                              className="rounded-full bg-[var(--app-accent)] px-4 py-2 text-sm font-medium text-white transition hover:brightness-110 disabled:opacity-60"
+                              className="rounded-full bg-[var(--app-accent)] px-4 py-2 text-sm font-medium text-primary-foreground transition hover:brightness-110 disabled:opacity-60"
                             >
                               {isBackingUpChats ? "Encrypting backup..." : "Back up encrypted file to Google Drive"}
                             </button>
@@ -1713,7 +1674,7 @@ export default function SettingsTab({
                           <p className="text-[13px] font-medium uppercase tracking-[0.18em] text-[var(--app-accent)]">About</p>
                           <div className="mt-4 space-y-3 text-sm text-app-muted">
                             <div className={settingsInsetCardClass}>Experience: clean, modern messaging workspace</div>
-                            <div className={settingsInsetCardClass}>Palette: #ffffff, #f5f5f5, and {user?.accentColor || getDefaultBrandColor()}</div>
+                            <div className={settingsInsetCardClass}>Accent color follows active theme tokens.</div>
                             <div className={settingsInsetCardClass}>Mode: web desktop shell</div>
                           </div>
                         </div>

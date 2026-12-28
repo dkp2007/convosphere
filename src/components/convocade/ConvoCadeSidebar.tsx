@@ -1,5 +1,4 @@
 import { Gamepad2, Minimize2 } from "lucide-react";
-import type { CSSProperties } from "react";
 import { cn } from "../../utils/cn";
 import type { ConvoCadeGame } from "./data";
 
@@ -15,22 +14,20 @@ export default function ConvoCadeSidebar({
   games,
   selectedGameId,
   minimizedGameIds,
-  themeMode,
   onSelectGame,
 }: ConvoCadeSidebarProps) {
-  const isLightTheme = themeMode === "light";
   const minimizedGames = games.filter((game) => minimizedGameIds.includes(game.id));
 
   return (
-    <aside className="flex shrink-0 flex-col border-r border-app bg-panel-strong shadow-[18px_0_60px_rgba(2,6,23,0.11)] backdrop-blur-2xl xl:h-full">
-      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-app px-4 xl:h-[66px]">
+    <aside className="flex shrink-0 flex-col border-r border-border bg-surface xl:h-full">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4 xl:h-[66px]">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[rgb(var(--convocade-accent-rgb)/0.10)] text-[var(--app-accent)] shadow-[0_12px_28px_rgb(var(--convocade-accent-rgb)/0.16)]">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-raised text-primary">
             <Gamepad2 className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h1 className="truncate font-display text-lg font-semibold text-app">ConvoCade</h1>
-            <p className="text-xs font-medium text-app-muted">{games.length} games</p>
+            <h1 className="truncate font-display text-lg font-semibold text-foreground">ConvoCade</h1>
+            <p className="text-xs font-medium text-muted">{games.length} games</p>
           </div>
         </div>
       </header>
@@ -40,23 +37,6 @@ export default function ConvoCadeSidebar({
           {games.map((game) => {
             const Icon = game.icon;
             const isActive = selectedGameId === game.id;
-            const style = {
-              "--game-accent": game.accent,
-              "--game-accent-rgb": game.accentRgb,
-              borderColor: isActive ? game.accent : isLightTheme ? "rgba(226,232,240,0.9)" : "rgba(148,163,184,0.18)",
-              background: isActive
-                ? isLightTheme
-                  ? `linear-gradient(135deg, rgb(${game.accentRgb} / 0.11), rgba(255,255,255,0.94))`
-                  : `linear-gradient(135deg, rgb(${game.accentRgb} / 0.20), rgba(15,23,42,0.92))`
-                : isLightTheme
-                  ? "rgba(255,255,255,0.78)"
-                  : "rgba(15,23,42,0.66)",
-              boxShadow: isActive
-                ? `0 20px 46px rgb(${game.accentRgb} / 0.18)`
-                : isLightTheme
-                  ? "0 14px 30px rgba(148,163,184,0.10)"
-                  : "0 14px 30px rgba(2,6,23,0.18)",
-            } as CSSProperties;
 
             return (
               <button
@@ -64,27 +44,33 @@ export default function ConvoCadeSidebar({
                 type="button"
                 onClick={() => onSelectGame(game.id)}
                 className={cn(
-                  "group relative flex min-w-[166px] items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition duration-200 xl:w-full xl:min-w-0",
-                  isLightTheme ? "hover:-translate-y-0.5 hover:border-[var(--game-accent)] hover:bg-white" : "hover:-translate-y-0.5 hover:border-[var(--game-accent)] hover:bg-slate-900"
+                  "group relative flex min-w-[166px] items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition-[transform,opacity] duration-150 hover:-translate-y-0.5 xl:w-full xl:min-w-0",
+                  isActive
+                    ? "border-primary bg-raised"
+                    : "border-border bg-surface hover:bg-raised"
                 )}
-                style={style}
               >
                 <span
                   className={cn(
-                    "absolute left-0 top-1/2 h-8 w-1 -translate-y-1/2 rounded-r-full bg-[var(--game-accent)] transition",
+                    "absolute left-0 top-1/2 h-8 w-1 -translate-y-1/2 rounded-r-full bg-primary transition-opacity",
                     isActive ? "opacity-100" : "opacity-0"
                   )}
                 />
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-app bg-panel-soft text-[var(--game-accent)] shadow-sm transition group-hover:scale-105">
+                <span
+                  className={cn(
+                    "grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border transition-transform group-hover:scale-105",
+                    isActive ? "bg-primary text-primary-foreground" : "bg-raised text-primary"
+                  )}
+                >
                   <Icon className="h-[18px] w-[18px]" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-app">{game.title}</span>
-                  <span className="block truncate text-xs font-medium text-app-muted">
+                  <span className="block truncate text-sm font-semibold text-foreground">{game.title}</span>
+                  <span className="block truncate text-xs font-medium text-muted">
                     {game.players} / {game.category}
                   </span>
                 </span>
-                <span className="hidden rounded-full border border-app bg-panel-soft px-2 py-1 text-[10px] font-bold text-app-muted sm:inline-flex">
+                <span className="hidden rounded-full border border-border bg-surface px-2 py-1 text-[10px] font-bold text-muted sm:inline-flex">
                   {game.status}
                 </span>
               </button>
@@ -94,8 +80,8 @@ export default function ConvoCadeSidebar({
       </div>
 
       {minimizedGames.length ? (
-        <section className="border-t border-app px-3 py-3">
-          <div className="mb-2 flex items-center gap-1.5 px-1 text-[11px] font-black uppercase tracking-[0.16em] text-app-muted">
+        <section className="border-t border-border px-3 py-3">
+          <div className="mb-2 flex items-center gap-1.5 px-1 text-[11px] font-black uppercase tracking-[0.16em] text-muted">
             <Minimize2 className="h-3.5 w-3.5" />
             Minimized
           </div>
@@ -107,14 +93,14 @@ export default function ConvoCadeSidebar({
                   key={game.id}
                   type="button"
                   onClick={() => onSelectGame(game.id)}
-                  className="flex items-center gap-2 rounded-2xl border border-app bg-panel-soft px-2.5 py-2 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--app-accent)] hover:bg-[var(--app-panel)]"
+                  className="flex items-center gap-2 rounded-2xl border border-border bg-raised px-2.5 py-2 text-left transition-[transform,opacity] hover:-translate-y-0.5 hover:opacity-90"
                 >
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[rgb(var(--convocade-accent-rgb)/0.10)] text-[var(--app-accent)]">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
                     <Icon className="h-4 w-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-app">{game.title}</span>
-                    <span className="block text-[11px] font-bold text-[var(--app-accent)]">Resume</span>
+                    <span className="block truncate text-sm font-semibold text-foreground">{game.title}</span>
+                    <span className="block text-[11px] font-bold text-primary">Resume</span>
                   </span>
                 </button>
               );

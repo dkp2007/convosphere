@@ -54,7 +54,7 @@ export default function StoriesTab({
               SoundManager.playModalOpen();
               onOpenStoryStudio();
             }}
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--app-cyan)] px-3 text-xs font-semibold text-white transition hover:brightness-110"
+            className="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--app-cyan)] px-3 text-xs font-semibold text-primary-foreground transition hover:brightness-110"
           >
             <Plus className="h-4 w-4" />
             New
@@ -74,7 +74,7 @@ export default function StoriesTab({
               <div className="flex h-full flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <Avatar user={user} fallback={getDisplayName(user)} size="sm" />
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--app-cyan)] text-white">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--app-cyan)] text-primary-foreground">
                     <Camera className="h-4 w-4" />
                   </span>
                 </div>
@@ -105,11 +105,11 @@ export default function StoriesTab({
                 <div className="absolute inset-0 bg-gradient-to-t from-black/78 via-black/18 to-black/20" />
                 <div className="relative z-10 flex h-full flex-col justify-between p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 border border-white/15 bg-black/28 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/82 backdrop-blur-sm">
+                    <span className="inline-flex items-center gap-1 border border-border bg-background/85 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground">
                       {story.mediaType === "video" ? "Clip" : "Frame"}
                     </span>
                     {story.author?.id === user.id ? (
-                      <span className="border border-white/15 bg-black/28 px-2 py-1 text-[10px] text-white/72 backdrop-blur-sm">
+                      <span className="border border-border bg-background/85 px-2 py-1 text-[10px] text-foreground">
                         {getAudienceLabel(story)}
                       </span>
                     ) : null}
@@ -119,7 +119,7 @@ export default function StoriesTab({
                       <Avatar user={story.author || undefined} fallback={getDisplayName(story.author, "S")} size="sm" />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-white">{getDisplayName(story.author)}</p>
-                        <p className="flex items-center gap-1 text-[11px] text-white/68">
+                        <p className="flex items-center gap-1 text-[11px] text-foreground">
                           <Clock3 className="h-3 w-3" />
                           {formatDistanceToNowStrict(story.createdAt, { addSuffix: true })}
                         </p>

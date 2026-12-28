@@ -540,8 +540,27 @@ export default function CallOverlay({
   }, [call?.status]);
   useEffect(() => {
     if (!call?.status || call.status !== "active") return;
-    const interval = window.setInterval(() => setTick((value) => value + 1), 1000);
-    return () => window.clearInterval(interval);
+    let interval: number | null = null;
+    const startTicker = () => {
+      if (document.visibilityState === "visible" && interval === null) {
+        interval = window.setInterval(() => setTick((value) => value + 1), 1000);
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        setTick((value) => value + 1);
+        startTicker();
+      } else if (interval !== null) {
+        window.clearInterval(interval);
+        interval = null;
+      }
+    };
+    startTicker();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      if (interval !== null) window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [call?.status]);
   useEffect(() => {
     if (!call || call.status !== "active") return;
@@ -582,10 +601,27 @@ export default function CallOverlay({
       });
     };
     void sampleQuality();
-    const interval = window.setInterval(() => void sampleQuality(), 5000);
+    let interval: number | null = null;
+    const startSampling = () => {
+      if (document.visibilityState === "visible" && interval === null) {
+        interval = window.setInterval(() => void sampleQuality(), 5000);
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void sampleQuality();
+        startSampling();
+      } else if (interval !== null) {
+        window.clearInterval(interval);
+        interval = null;
+      }
+    };
+    startSampling();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
+      if (interval !== null) window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [call?.id, call?.status, cameraEnabled, micEnabled, isScreenSharing]);
   useEffect(() => {
@@ -1034,10 +1070,10 @@ export default function CallOverlay({
         onClick={() => call.status === "active" && setControlsVisible((current) => !current)}
       >
         <div className="pointer-events-none absolute inset-0">
-          <div className={cn("absolute left-[-12%] top-[-10%] h-64 w-64 rounded-full blur-3xl", "bg-[rgba(225,29,72,0.10)]")} />
-          <div className={cn("absolute bottom-[-10%] right-[-10%] h-72 w-72 rounded-full blur-3xl", "bg-[rgba(6,182,212,0.12)]")} />
+          <div className={cn("absolute left-[-12%] top-[-10%] h-64 w-64 rounded-full", "bg-[rgba(225,29,72,0.10)]")} />
+          <div className={cn("absolute bottom-[-10%] right-[-10%] h-72 w-72 rounded-full", "bg-[rgba(6,182,212,0.12)]")} />
         </div>
-        <div className={cn("relative z-10 mx-auto flex w-full max-w-7xl items-start justify-between gap-3 transition-all duration-300", controlsVisible ? "translate-y-0 opacity-100" : "-translate-y-4 opacity-0")}>
+        <div className={cn("relative z-10 mx-auto flex w-full max-w-7xl items-start justify-between gap-3 transition-[transform,opacity] duration-300", controlsVisible ? "translate-y-0 opacity-100" : "-translate-y-4 opacity-0")}>
           <div className="max-w-full px-1 py-1 md:px-2">
             <div className={cn("flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.18em] md:text-[11px] md:tracking-[0.22em]", "text-app-muted")}>
               <span className={cn("rounded-full px-2.5 py-1", "border border-app bg-[var(--app-panel)] text-app")}>Secure Session</span>
@@ -1049,7 +1085,7 @@ export default function CallOverlay({
                 <Users2 className="h-3.5 w-3.5 text-[var(--app-cyan)]" />
                 {otherParticipants.length + 1}/{call.maxParticipants} - {transportLabel}
               </span>
-              <span className={cn("rounded-full border px-2.5 py-1", displayedQuality === "poor" || displayedQuality === "reconnecting" ? "border-[var(--app-accent)]/20 bg-[var(--app-accent)]/10 text-[var(--app-accent)]" : displayedQuality === "fair" ? "border-amber-200 bg-amber-50 text-amber-700" : "border-emerald-200 bg-emerald-50 text-emerald-700")}>
+              <span className={cn("rounded-full border px-2.5 py-1", displayedQuality === "poor" || displayedQuality === "reconnecting" ? "border-[var(--app-accent)]/20 bg-[var(--app-accent)]/10 text-[var(--app-accent)]" : displayedQuality === "fair" ? "border-accent/50 bg-accent text-accent-foreground" : "border-primary/40 bg-primary/15 text-primary")}>
                 {qualityLabel(displayedQuality)} quality - {hasTurnRelay ? "TURN ready" : "STUN only"}
               </span>
               {reliabilityLabel ? (
@@ -1057,7 +1093,7 @@ export default function CallOverlay({
                   {reliabilityLabel}
                 </span>
               ) : (
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700">
+                <span className="rounded-full border border-primary/40 bg-primary/15 px-2.5 py-1 text-primary">
                   Stable
                 </span>
               )}
@@ -1113,11 +1149,11 @@ export default function CallOverlay({
             <div className={cn("pointer-events-none absolute inset-x-0 top-0 h-24 md:h-32", "bg-gradient-to-b from-white/90 via-white/45 to-transparent")} />
             <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 h-32 md:h-40", "bg-gradient-to-t from-white/92 via-white/40 to-transparent")} />
             <div className="absolute left-3 top-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 md:left-4 md:top-4">
-              <span className={cn("rounded-full px-3 py-1 text-[10px] uppercase tracking-[0.16em] backdrop-blur-xl md:text-[11px] md:tracking-[0.18em]", "border border-app bg-[var(--app-panel)] text-app")}>
+              <span className={cn("rounded-full px-3 py-1 text-[10px] uppercase tracking-[0.16em] md:text-[11px] md:tracking-[0.18em]", "border border-app bg-[var(--app-panel)] text-app")}>
                 {isScreenSharing ? "Screen sharing" : call.mode === "video" ? "Video call" : "Voice call"}
               </span>
-              {noiseCancellationEnabled ? <span className={cn("rounded-full px-3 py-1 text-[10px] uppercase tracking-[0.16em] md:text-[11px] md:tracking-[0.18em]", "border border-emerald-200 bg-emerald-50 text-emerald-700")}>AI noise cancellation</span> : null}
-              {captionsEnabled ? <span className={cn("rounded-full px-3 py-1 text-[10px] uppercase tracking-[0.16em] md:text-[11px] md:tracking-[0.18em]", "border border-cyan-200 bg-cyan-50 text-cyan-700")}>Live captions</span> : null}
+              {noiseCancellationEnabled ? <span className={cn("rounded-full px-3 py-1 text-[10px] uppercase tracking-[0.16em] md:text-[11px] md:tracking-[0.18em]", "border border-primary/40 bg-primary/15 text-primary")}>AI noise cancellation</span> : null}
+              {captionsEnabled ? <span className={cn("rounded-full px-3 py-1 text-[10px] uppercase tracking-[0.16em] md:text-[11px] md:tracking-[0.18em]", "border border-primary/40 bg-primary/15 text-primary")}>Live captions</span> : null}
             </div>
 
             {otherParticipants.length > 0 ? (
@@ -1136,7 +1172,7 @@ export default function CallOverlay({
                         setPinnedParticipantId(participant.id);
                       }}
                       className={cn(
-                        "relative overflow-hidden border text-left shadow-[0_12px_36px_rgba(15,23,42,0.16)] backdrop-blur-xl transition",
+                        "relative overflow-hidden border text-left shadow-[0_12px_36px_rgba(15,23,42,0.16)] transition",
                         isPinned ? "border-[var(--app-cyan)] bg-[var(--app-panel)]" : "border-app bg-[var(--app-panel)] hover:bg-panel-soft"
                       )}
                     >
@@ -1155,12 +1191,12 @@ export default function CallOverlay({
                           </div>
                         )}
                         {participant.callAudioEnabled === false ? (
-                          <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 p-1 text-white">
+                          <span className="absolute left-1.5 top-1.5 rounded-full bg-background/85 p-1 text-foreground">
                             <MicOff className="h-3 w-3" />
                           </span>
                         ) : null}
                         {isParticipantScreenSharing ? (
-                          <span className="absolute right-1.5 top-1.5 rounded-full bg-cyan-500/85 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-white">
+                          <span className="absolute right-1.5 top-1.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-primary-foreground">
                             Screen
                           </span>
                         ) : null}
@@ -1197,13 +1233,13 @@ export default function CallOverlay({
                 onPointerUp={handlePipPointerUp}
                 onPointerCancel={handlePipPointerUp}
                 onClick={(event) => event.stopPropagation()}
-                className={cn("absolute bottom-[5.75rem] right-3 overflow-hidden rounded-[22px] backdrop-blur-md md:bottom-8 md:right-8 md:rounded-[26px]", "border border-app bg-[var(--app-panel)] shadow-[0_18px_48px_rgba(6,182,212,0.14)]")}
+                className={cn("absolute bottom-[5.75rem] right-3 overflow-hidden rounded-[22px] md:bottom-8 md:right-8 md:rounded-[26px]", "border border-app bg-[var(--app-panel)] shadow-[0_18px_48px_rgba(6,182,212,0.14)]")}
                 style={{ transform: `translate(${pipPosition.x}px, ${pipPosition.y}px)` }}
                 aria-label="Your local preview"
               >
                 <div className="relative h-28 w-20 bg-[var(--app-bg)] md:h-44 md:w-32">
                   <video ref={localVideoRef} autoPlay muted playsInline className={cn("h-full w-full object-cover", !isScreenSharing && "scale-x-[-1]")} style={{ filter: activeLens.filter }} />
-                  {!cameraEnabled && !isScreenSharing ? <div className="absolute inset-0 flex items-center justify-center bg-[var(--app-bg)]/70"><VideoOff className="h-8 w-8 text-white/85" /></div> : null}
+                  {!cameraEnabled && !isScreenSharing ? <div className="absolute inset-0 flex items-center justify-center bg-[var(--app-bg)]/70"><VideoOff className="h-8 w-8 text-foreground" /></div> : null}
                   <div className={cn("absolute inset-x-0 bottom-0 px-3 pb-2 pt-6 text-left", "bg-gradient-to-t from-white/92 to-transparent")}>
                     <p className={cn("text-xs font-medium", "text-app")}>You</p>
                     <p className={cn("text-[11px]", "text-app-muted")}>{isScreenSharing ? "Sharing screen" : "Live preview"}</p>
@@ -1237,19 +1273,19 @@ export default function CallOverlay({
           ))}
         </div>
 
-        <div className={cn("relative z-10 mx-auto mt-3 w-full max-w-6xl transition-all duration-300 md:mt-4", controlsVisible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0")} onClick={(event) => event.stopPropagation()}>
+        <div className={cn("relative z-10 mx-auto mt-3 w-full max-w-6xl transition-[transform,opacity] duration-300 md:mt-4", controlsVisible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0")} onClick={(event) => event.stopPropagation()}>
           {call.status === "ended" ? (
             <div className={cn("mx-auto flex w-fit items-center gap-3 rounded-full px-6 py-4 text-sm font-semibold", "border border-app bg-[var(--app-panel)] text-app")}>
               <PhoneOff className="h-5 w-5 text-[var(--app-accent-strong)]" />
               {endedLabel ?? "Call ended"}
             </div>
           ) : isIncoming && call.status === "ringing" ? (
-            <div className={cn("mx-auto flex w-fit flex-wrap items-center justify-center gap-3 rounded-[32px] px-4 py-4 backdrop-blur-xl", "border border-app bg-[var(--app-panel)]")}>
-              <button type="button" onClick={() => void handleAccept()} className={cn("rounded-full px-6 py-3 text-sm font-semibold", "bg-[var(--app-cyan)] text-white")}>Join call</button>
-              <button type="button" onClick={() => void handleEnd()} className="rounded-full bg-[linear-gradient(135deg,var(--app-accent-strong)_0%,var(--app-accent)_45%,var(--app-accent-deep)_100%)] px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_32px_rgb(var(--app-accent-rgb)/0.28)]">Reject</button>
+            <div className={cn("mx-auto flex w-fit flex-wrap items-center justify-center gap-3 rounded-[32px] px-4 py-4", "border border-app bg-[var(--app-panel)]")}>
+              <button type="button" onClick={() => void handleAccept()} className={cn("rounded-full px-6 py-3 text-sm font-semibold", "bg-[var(--app-cyan)] text-primary-foreground")}>Join call</button>
+              <button type="button" onClick={() => void handleEnd()} className="rounded-full bg-danger px-6 py-3 text-sm font-semibold text-danger-foreground transition-[transform,opacity] hover:opacity-92">Reject</button>
             </div>
           ) : (
-            <div className={cn("mx-auto grid w-full grid-cols-5 gap-2 rounded-[30px] px-3 py-3 backdrop-blur-2xl md:flex md:w-fit md:flex-wrap md:items-center md:justify-center md:rounded-[34px] md:px-4", "border border-app bg-[var(--app-panel)]")}>
+            <div className={cn("mx-auto grid w-full grid-cols-5 gap-2 rounded-[30px] px-3 py-3 md:flex md:w-fit md:flex-wrap md:items-center md:justify-center md:rounded-[34px] md:px-4", "border border-app bg-[var(--app-panel)]")}>
               <button type="button" onClick={toggleMic} className={cn("inline-flex h-11 w-11 items-center justify-center rounded-full border transition md:h-12 md:w-12", micEnabled ? ("border-app bg-[var(--app-panel)] text-app hover:bg-panel-soft") : "border-[var(--app-accent)]/20 bg-[var(--app-accent)]/10 text-[var(--app-accent)]")}>{micEnabled ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}</button>
               {call.mode === "video" ? <button type="button" onClick={toggleCamera} className={cn("inline-flex h-11 w-11 items-center justify-center rounded-full border transition md:h-12 md:w-12", cameraEnabled ? ("border-app bg-[var(--app-panel)] text-app hover:bg-panel-soft") : "border-[var(--app-accent)]/20 bg-[var(--app-accent)]/10 text-[var(--app-accent)]")}>{cameraEnabled ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}</button> : null}
               {call.mode === "video" ? <button type="button" onClick={() => void handleSwitchCamera()} className={cn("inline-flex h-11 w-11 items-center justify-center rounded-full border transition md:h-12 md:w-12", "border-app bg-[var(--app-panel)] text-app hover:bg-panel-soft")}><RefreshCw className="h-5 w-5" /></button> : null}
@@ -1258,7 +1294,7 @@ export default function CallOverlay({
               {call.mode === "video" ? <button type="button" onClick={() => setShowLensTray((current) => !current)} className={cn("inline-flex h-11 w-11 items-center justify-center rounded-full border transition md:h-12 md:w-12", showLensTray ? ("border-[var(--app-cyan)]/20 bg-[var(--app-cyan)]/10 text-[var(--app-cyan)]") : "border-app bg-[var(--app-panel)] text-app hover:bg-panel-soft")}><Sparkles className="h-5 w-5" /></button> : null}
               <button type="button" onClick={() => setSpeakerEnabled((current) => !current)} className={cn("inline-flex h-11 w-11 items-center justify-center rounded-full border transition md:h-12 md:w-12", speakerEnabled ? ("border-app bg-[var(--app-panel)] text-app hover:bg-panel-soft") : "border-app bg-panel-soft text-app-muted")}>{speakerEnabled ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}</button>
               <button type="button" onClick={() => setCaptionsEnabled((current) => !current)} className={cn("inline-flex h-11 w-11 items-center justify-center rounded-full border transition md:h-12 md:w-12", captionsEnabled ? ("border-[var(--app-cyan)]/20 bg-[var(--app-cyan)]/10 text-[var(--app-cyan)]") : "border-app bg-[var(--app-panel)] text-app hover:bg-panel-soft")}><Captions className="h-5 w-5" /></button>
-              <button type="button" onClick={() => void handleEnd()} className="col-span-1 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--app-accent-strong)_0%,var(--app-accent)_45%,var(--app-accent-deep)_100%)] text-white shadow-[0_18px_40px_rgb(var(--app-accent-rgb)/0.32)] md:h-14 md:w-14"><PhoneOff className="h-5 w-5" /></button>
+              <button type="button" onClick={() => void handleEnd()} className="col-span-1 inline-flex h-11 w-11 items-center justify-center rounded-full bg-danger text-danger-foreground transition-[transform,opacity] hover:opacity-92 md:h-14 md:w-14"><PhoneOff className="h-5 w-5" /></button>
             </div>
           )}
         </div>

@@ -248,10 +248,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!sessionToken || !user) return;
     void heartbeatMutation({ sessionToken });
-    const interval = window.setInterval(() => {
-      void heartbeatMutation({ sessionToken });
-    }, 60000);
-    return () => window.clearInterval(interval);
+    let interval: number | null = null;
+    const startHeartbeat = () => {
+      if (document.visibilityState === "visible" && interval === null) {
+        interval = window.setInterval(() => {
+          void heartbeatMutation({ sessionToken });
+        }, 60000);
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void heartbeatMutation({ sessionToken });
+        startHeartbeat();
+      } else if (interval !== null) {
+        window.clearInterval(interval);
+        interval = null;
+      }
+    };
+    startHeartbeat();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      if (interval !== null) window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [heartbeatMutation, sessionToken, user]);
 
   useEffect(() => {

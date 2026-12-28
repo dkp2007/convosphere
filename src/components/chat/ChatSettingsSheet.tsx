@@ -57,7 +57,7 @@ export default function ChatSettingsSheet({
   const activeTheme = getChatTheme(preferences.themeId);
 
   return (
-    <div className="convo-chat-settings-sheet fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-3 backdrop-blur-md md:items-center md:p-6">
+    <div className="convo-chat-settings-sheet fixed inset-0 z-40 flex items-end justify-center bg-background/85 p-3 md:items-center md:p-6">
       <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-[1.6rem] border border-app bg-panel-strong text-app shadow-[var(--app-shadow)]">
         <div className="flex items-center justify-between gap-4 border-b border-app px-5 py-4">
           <div>
@@ -78,14 +78,10 @@ export default function ChatSettingsSheet({
           <div
             className="rounded-[1.4rem] border border-app p-4"
             style={{
-              backgroundColor: isLightTheme ? "#ffffff" : activeTheme.backgroundColor,
+              backgroundColor: activeTheme.backgroundColor,
               backgroundImage: preferences.backgroundImageUrl
-                ? isLightTheme
-                  ? `linear-gradient(rgba(255,255,255,0.82), rgba(245,245,245,0.9)), url(${preferences.backgroundImageUrl})`
-                  : `linear-gradient(rgba(17,24,39,0.18), rgba(17,24,39,0.4)), url(${preferences.backgroundImageUrl})`
-                : isLightTheme
-                  ? "radial-gradient(circle at top left, rgba(6,182,212,0.08), transparent 24%), radial-gradient(circle at bottom right, rgba(225,29,72,0.08), transparent 28%), linear-gradient(180deg, #ffffff, #f5f5f5)"
-                  : activeTheme.backgroundImage,
+                ? `linear-gradient(color-mix(in srgb, var(--background) 82%, transparent), color-mix(in srgb, var(--background) 92%, transparent)), url(${preferences.backgroundImageUrl})`
+                : activeTheme.backgroundImage,
               backgroundSize: preferences.backgroundImageUrl ? "cover" : "auto",
               backgroundPosition: "center",
             }}
@@ -146,7 +142,7 @@ export default function ChatSettingsSheet({
                 <button
                   type="button"
                   onClick={() => backgroundInputRef.current?.click()}
-                  className="rounded-full bg-[var(--app-cyan)] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
+                  className="rounded-full bg-[var(--app-cyan)] px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:opacity-90"
                 >
                   Choose Photo
                 </button>

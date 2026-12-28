@@ -28,8 +28,6 @@ export function getAppAudioContext() {
 }
 
 export async function resumeAppAudio() {
-  const Tone = await import("tone");
-  await Tone.start();
   const context = getAppAudioContext();
   if (context?.state === "suspended") {
     await context.resume();

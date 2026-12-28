@@ -1,6 +1,7 @@
 import type { ChatThemeId } from "./chatThemes";
 
 export type AppTheme = "light" | "dark";
+export type ThemePreference = AppTheme | "system";
 export type TabType = "chats" | "calls" | "friends" | "stories" | "communities" | "features" | "settings";
 export type MessageType =
   | "text"
@@ -27,7 +28,11 @@ export type ConvoCadeGameId =
   | "ludo"
   | "snakes"
   | "drawguess"
-  | "uno";
+  | "uno"
+  | "colourclash"
+  | "truthordare"
+  | "dotsboxes"
+  | "memorymatch";
 
 export interface TicTacToeGamePayload {
   type: "tictactoe";

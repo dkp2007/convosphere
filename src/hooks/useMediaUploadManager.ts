@@ -339,12 +339,29 @@ export function useMediaUploadManager({
     };
 
     void resumeUploads();
-    const interval = window.setInterval(() => {
-      void resumeUploads();
-    }, 30000);
+    let interval: number | null = null;
+    const startPolling = () => {
+      if (document.visibilityState === "visible" && interval === null) {
+        interval = window.setInterval(() => {
+          void resumeUploads();
+        }, 30000);
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void resumeUploads();
+        startPolling();
+      } else if (interval !== null) {
+        window.clearInterval(interval);
+        interval = null;
+      }
+    };
+    startPolling();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
+      if (interval !== null) window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [
     attachmentStorageId,

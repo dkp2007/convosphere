@@ -318,7 +318,7 @@ export default function CommunitiesTab({ sessionToken, friends }: CommunitiesTab
     <section className="messenger-surface bg-panel-soft p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--app-accent)] text-white sm:inline-flex">
+          <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--app-accent)] text-primary-foreground sm:inline-flex">
             <Users2 className="h-4 w-4" />
           </span>
           <div className="min-w-0">
@@ -341,7 +341,7 @@ export default function CommunitiesTab({ sessionToken, friends }: CommunitiesTab
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition",
                     active
-                      ? "bg-[var(--app-accent)] text-white"
+                      ? "bg-[var(--app-accent)] text-primary-foreground"
                       : "text-app-muted hover:bg-panel-soft hover:text-app"
                   )}
                 >
@@ -354,7 +354,7 @@ export default function CommunitiesTab({ sessionToken, friends }: CommunitiesTab
           <button
             type="button"
             onClick={() => setIsComposerOpen((open) => !open)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--app-accent)] text-white transition hover:brightness-110"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--app-accent)] text-primary-foreground transition hover:brightness-110"
             aria-label={isComposerOpen ? "Close group tools" : "Create group item"}
             title={isComposerOpen ? "Close" : "Create"}
           >
@@ -397,7 +397,7 @@ export default function CommunitiesTab({ sessionToken, friends }: CommunitiesTab
                 type="button"
                 onClick={() => void handleCreateCommunity()}
                 disabled={!communityName.trim()}
-                className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-[var(--app-accent)] px-4 py-2 text-sm font-semibold text-white transition disabled:opacity-50"
+                className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-[var(--app-accent)] px-4 py-2 text-sm font-semibold text-primary-foreground transition disabled:opacity-50"
               >
                 Create
               </button>
@@ -449,7 +449,7 @@ export default function CommunitiesTab({ sessionToken, friends }: CommunitiesTab
                 type="button"
                 onClick={() => void handleCreateChannel()}
                 disabled={!channelName.trim()}
-                className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-[var(--app-cyan)] px-4 py-2 text-sm font-semibold text-white transition disabled:opacity-50"
+                className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-[var(--app-cyan)] px-4 py-2 text-sm font-semibold text-primary-foreground transition disabled:opacity-50"
               >
                 Create
               </button>
@@ -540,7 +540,7 @@ export default function CommunitiesTab({ sessionToken, friends }: CommunitiesTab
               type="button"
               onClick={() => void handlePostChannelUpdate()}
               disabled={!selectedChannel || !channelUpdate.trim()}
-              className="mt-2 inline-flex items-center gap-2 rounded-full bg-[var(--app-cyan)] px-3 py-1.5 text-xs font-semibold text-white transition disabled:opacity-50"
+              className="mt-2 inline-flex items-center gap-2 rounded-full bg-[var(--app-cyan)] px-3 py-1.5 text-xs font-semibold text-primary-foreground transition disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               Post
@@ -572,7 +572,7 @@ export default function CommunitiesTab({ sessionToken, friends }: CommunitiesTab
               type="button"
               onClick={() => void handleSendBroadcast()}
               disabled={!selectedBroadcast || !broadcastMessage.trim()}
-              className="mt-2 inline-flex items-center gap-2 rounded-full bg-[var(--app-accent)] px-3 py-1.5 text-xs font-semibold text-white transition disabled:opacity-50"
+              className="mt-2 inline-flex items-center gap-2 rounded-full bg-[var(--app-accent)] px-3 py-1.5 text-xs font-semibold text-primary-foreground transition disabled:opacity-50"
             >
               <Megaphone className="h-3.5 w-3.5" />
               Send

@@ -147,7 +147,7 @@ export default function CallsTab({
                 className={cn(
                   "rounded-xl border px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] transition",
                   filter === option.id
-                    ? "border-[var(--app-accent)] bg-[var(--app-accent)] text-white shadow-sm"
+                    ? "border-[var(--app-accent)] bg-[var(--app-accent)] text-primary-foreground shadow-sm"
                     : "border-app bg-panel-soft text-app-muted hover:bg-[var(--app-panel)] hover:text-app"
                 )}
               >
@@ -294,7 +294,7 @@ export default function CallsTab({
                 <button
                   type="button"
                   onClick={() => onStartCall(selectedCall.chatId, "voice")}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--app-accent)] px-3 py-3 text-sm font-medium text-white transition hover:brightness-110 shadow-sm"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--app-accent)] px-3 py-3 text-sm font-medium text-primary-foreground transition hover:brightness-110 shadow-sm"
                 >
                   <Phone className="h-4 w-4" />
                 </button>

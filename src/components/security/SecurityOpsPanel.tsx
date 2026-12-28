@@ -109,18 +109,18 @@ function formatEventType(value: string) {
 }
 
 function severityClass(severity: SecuritySeverity) {
-  if (severity === "critical") return "border-red-400 bg-red-500/10 text-red-600";
-  if (severity === "high") return "border-orange-400 bg-orange-500/10 text-orange-600";
-  if (severity === "medium") return "border-amber-400 bg-amber-500/10 text-amber-600";
-  if (severity === "low") return "border-sky-300 bg-sky-500/10 text-sky-600";
-  return "border-emerald-300 bg-emerald-500/10 text-emerald-600";
+  if (severity === "critical") return "border-danger/45 bg-danger/10 text-danger";
+  if (severity === "high") return "border-accent/50 bg-accent text-accent-foreground";
+  if (severity === "medium") return "border-accent/50 bg-accent text-accent-foreground";
+  if (severity === "low") return "border-primary/40 bg-primary/15 text-primary";
+  return "border-primary/40 bg-primary/15 text-primary";
 }
 
 function actionClass(action: BotDetection["action"]) {
-  if (action === "block") return "border-red-400 bg-red-500/10 text-red-600";
-  if (action === "challenge") return "border-amber-400 bg-amber-500/10 text-amber-600";
-  if (action === "log") return "border-sky-300 bg-sky-500/10 text-sky-600";
-  return "border-emerald-300 bg-emerald-500/10 text-emerald-600";
+  if (action === "block") return "border-danger/45 bg-danger/10 text-danger";
+  if (action === "challenge") return "border-accent/50 bg-accent text-accent-foreground";
+  if (action === "log") return "border-primary/40 bg-primary/15 text-primary";
+  return "border-primary/40 bg-primary/15 text-primary";
 }
 
 export default function SecurityOpsPanel({ sessionToken, softButtonClass, insetCardClass }: Props) {

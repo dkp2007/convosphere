@@ -1,6 +1,9 @@
-import ConvoCadePanel from "../../components/convocade/ConvoCadePanel";
+import { lazy, Suspense } from "react";
+import { Loader2 } from "lucide-react";
 import type { ConvoCadePlayMode } from "../../components/convocade/ConvoCadeDetail";
 import type { AppTheme, ChatSummary, TabType, UserProfile } from "../../lib/appTypes";
+
+const ConvoCadePanel = lazy(() => import("../../components/convocade/ConvoCadePanel"));
 
 type FeaturesTabProps = {
   chats: ChatSummary[];
@@ -38,18 +41,26 @@ export default function FeaturesTab({
   onLobbyOpened,
 }: FeaturesTabProps) {
   return (
-    <ConvoCadePanel
-      chats={chats}
-      user={user}
-      selectedGameId={selectedGameId}
-      minimizedGameIds={minimizedGameIds}
-      requestedPlayMode={requestedPlayMode}
-      onOpenChatLobby={onOpenChatLobby}
-      onChallengeLobby={onChallengeLobby}
-      onTabChange={onTabChange}
-      onSelectedGameChange={onSelectedGameChange}
-      onMinimizedGameIdsChange={onMinimizedGameIdsChange}
-      onLobbyOpened={onLobbyOpened}
-    />
+    <Suspense
+      fallback={
+        <div className="flex h-full items-center justify-center bg-background text-muted">
+          <Loader2 className="h-6 w-6 animate-spin" />
+        </div>
+      }
+    >
+      <ConvoCadePanel
+        chats={chats}
+        user={user}
+        selectedGameId={selectedGameId}
+        minimizedGameIds={minimizedGameIds}
+        requestedPlayMode={requestedPlayMode}
+        onOpenChatLobby={onOpenChatLobby}
+        onChallengeLobby={onChallengeLobby}
+        onTabChange={onTabChange}
+        onSelectedGameChange={onSelectedGameChange}
+        onMinimizedGameIdsChange={onMinimizedGameIdsChange}
+        onLobbyOpened={onLobbyOpened}
+      />
+    </Suspense>
   );
 }

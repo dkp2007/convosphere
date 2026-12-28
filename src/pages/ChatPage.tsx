@@ -59,13 +59,13 @@ import type {
   UserSettings,
 } from "../lib/appTypes";
 import Avatar from "../components/Avatar";
+import ChatEmptyState from "../components/ChatEmptyState";
 import AudioWaveformPlayer from "../components/AudioWaveformPlayer";
-import CallsTab from "../components/CallsTab";
-import ChatSettingsSheet from "../components/chat/ChatSettingsSheet";
 import MessageBubble from "../components/MessageBubble";
-import ScreenEffectOverlay from "../components/ScreenEffectOverlay";
-import StatusComposer from "../components/StatusComposer";
+import VirtualizedChatList from "../components/VirtualizedChatList";
+import VirtualizedMessageList from "../components/VirtualizedMessageList";
 import type { ConvoCadePlayMode } from "../components/convocade/ConvoCadeDetail";
+import { compressImageFile } from "../utils/imageCompression";
 import { useAuthContext } from "../contexts/AuthContext";
 import { useThemeContext } from "../contexts/ThemeContext";
 import { applyBrandColor, getDefaultBrandColor } from "../lib/brandColor";
@@ -150,6 +150,10 @@ const SettingsTab = lazy(() => import("./chat/SettingsTab"));
 const StoriesTab = lazy(() => import("./chat/StoriesTab"));
 const CameraWithEffects = lazy(() => import("../components/CameraWithEffects"));
 const CallOverlay = lazy(() => import("../components/CallOverlay"));
+const CallsTab = lazy(() => import("../components/CallsTab"));
+const ChatSettingsSheet = lazy(() => import("../components/chat/ChatSettingsSheet"));
+const ScreenEffectOverlay = lazy(() => import("../components/ScreenEffectOverlay"));
+const StatusComposer = lazy(() => import("../components/StatusComposer"));
 
 const REPORT_CATEGORY_OPTIONS: Array<{ value: ReportCategory; label: string }> = [
   { value: "spam", label: "Spam or scams" },
@@ -268,6 +272,7 @@ export default function ChatPage({
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [selectedStoryId, setSelectedStoryId] = useState<string | null>(null);
   const [chatSearch, setChatSearch] = useState("");
+  const [chatFilter, setChatFilter] = useState<"all" | "unread" | "groups">("all");
   const [chatMessageSearch, setChatMessageSearch] = useState("");
   const [isChatSearchOpen, setIsChatSearchOpen] = useState(false);
   const [isContactSheetOpen, setIsContactSheetOpen] = useState(false);
@@ -792,6 +797,8 @@ export default function ChatPage({
     if (!chats) return [];
     const term = chatSearch.trim().toLowerCase();
     return chats.filter((chat) => {
+      if (chatFilter === "unread" && chat.unreadCount <= 0) return false;
+      if (chatFilter === "groups" && !chat.isGroup) return false;
       if (!term) return true;
       const participantNames = chat.participants.map((participant) => getDisplayName(participant.user)).join(" ");
       return [chat.name, chat.description, chat.lastMessagePreview, participantNames]
@@ -799,7 +806,7 @@ export default function ChatPage({
         .toLowerCase()
         .includes(term);
     });
-  }, [chatSearch, chats]);
+  }, [chatFilter, chatSearch, chats]);
 
   const activeChats = useMemo(
     () =>
@@ -1151,14 +1158,10 @@ const availableUsers = useMemo(() => {
 
   const currentChatBackgroundStyle = {
     paddingBottom: `calc(${isMobileThreadOpen ? 7 : 1.25}rem + ${mobileComposerOffset}px)`,
-    backgroundColor: theme === "light" ? "#ffffff" : currentChatTheme.backgroundColor,
+    backgroundColor: currentChatTheme.backgroundColor,
     backgroundImage: currentChatPreferences.backgroundImageUrl
-      ? theme === "light"
-        ? `linear-gradient(rgba(255,255,255,0.82), rgba(245,245,245,0.9)), url(${currentChatPreferences.backgroundImageUrl})`
-        : `linear-gradient(rgba(7,11,17,0.38), rgba(7,11,17,0.72)), url(${currentChatPreferences.backgroundImageUrl})`
-      : theme === "light"
-        ? "radial-gradient(circle at top left, rgba(6,182,212,0.08), transparent 24%), radial-gradient(circle at bottom right, rgba(225,29,72,0.08), transparent 28%), linear-gradient(180deg, #ffffff, #f5f5f5)"
-        : currentChatTheme.backgroundImage,
+      ? `linear-gradient(color-mix(in srgb, var(--background) 82%, transparent), color-mix(in srgb, var(--background) 92%, transparent)), url(${currentChatPreferences.backgroundImageUrl})`
+      : currentChatTheme.backgroundImage,
     backgroundSize: currentChatPreferences.backgroundImageUrl ? "cover" : "auto",
     backgroundPosition: "center",
   } satisfies CSSProperties;
@@ -1710,12 +1713,12 @@ const availableUsers = useMemo(() => {
     }
   };
 
-  const handleAttachmentUpload = async (file: File) => {
+  const handleAttachmentUpload = async (rawFile: File) => {
     if (!selectedChatId || !user) return;
 
-    const inferredMessageType: MessageRecord["messageType"] = file.type.startsWith("image/")
+    const inferredMessageType: MessageRecord["messageType"] = rawFile.type.startsWith("image/")
       ? "image"
-      : file.type.startsWith("video/")
+      : rawFile.type.startsWith("video/")
         ? "video"
         : "file";
 
@@ -1724,9 +1727,12 @@ const availableUsers = useMemo(() => {
       status: "preparing",
       progress: 1,
       attempt: 1,
-      fileName: file.name,
+      fileName: rawFile.name,
     });
     try {
+      const file = inferredMessageType === "image"
+        ? await compressImageFile(rawFile, { maxDimension: 1600, quality: 0.82 })
+        : rawFile;
       const asset = await uploadFileToSupabaseStorage(file, setAttachmentUploadState, {
         purpose: "message",
         chatId: selectedChatId,
@@ -1822,7 +1828,7 @@ const availableUsers = useMemo(() => {
     setIsCameraEffectsOpen(false);
   };
 
-  const handleStoryMediaUpload = async (file: File) => {
+  const handleStoryMediaUpload = async (rawFile: File) => {
     if (!user) return;
 
     setIsUploadingStoryMedia(true);
@@ -1830,9 +1836,12 @@ const availableUsers = useMemo(() => {
       status: "preparing",
       progress: 1,
       attempt: 1,
-      fileName: file.name,
+      fileName: rawFile.name,
     });
     try {
+      const file = rawFile.type.startsWith("image/")
+        ? await compressImageFile(rawFile, { maxDimension: 1600, quality: 0.82 })
+        : rawFile;
       const asset = await uploadFileToSupabaseStorage(file, setStoryUploadState, {
         purpose: "story",
         mediaKind: file.type.startsWith("video/") ? "video" : "image",
@@ -1857,11 +1866,12 @@ const availableUsers = useMemo(() => {
     }
   };
 
-  const handleAvatarUpload = async (file: File) => {
+  const handleAvatarUpload = async (rawFile: File) => {
     if (!user) return;
 
     setIsUploadingAvatar(true);
     try {
+      const file = await compressImageFile(rawFile, { maxDimension: 512, quality: 0.84, minBytesToCompress: 60 * 1024 });
       const asset = await uploadFileToSupabaseStorage(file, undefined, {
         purpose: "avatar",
         mediaKind: "image",
@@ -3007,7 +3017,7 @@ const availableUsers = useMemo(() => {
         callStartState.status === "failed" ||
         callStartState.status === "blocked-offline") && (
         <div className="pointer-events-none absolute inset-x-3 top-3 z-[80] flex justify-center lg:left-20">
-          <div className="pointer-events-auto flex max-w-xl flex-wrap items-center justify-center gap-2 rounded-lg border border-app bg-[var(--app-panel)]/95 px-3 py-2 text-xs text-app shadow-[0_10px_28px_rgba(17,24,39,0.10)] backdrop-blur-xl">
+          <div className="pointer-events-auto flex max-w-xl flex-wrap items-center justify-center gap-2 rounded-lg border border-app bg-[var(--app-panel)]/95 px-3 py-2 text-xs text-app shadow-[0_10px_28px_rgba(17,24,39,0.10)]">
             <span className="font-semibold">
               {!isOnline
                 ? "Offline mode"
@@ -3051,7 +3061,7 @@ const availableUsers = useMemo(() => {
                 type="button"
                 onClick={() => void drainOfflineOutbox()}
                 disabled={!isOnline || isOutboxRetrying}
-                className="rounded-md bg-[var(--app-cyan)] px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
+                className="rounded-md bg-[var(--app-cyan)] px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110 disabled:opacity-50"
               >
                 Retry
               </button>
@@ -3061,7 +3071,7 @@ const availableUsers = useMemo(() => {
                 type="button"
                 onClick={handleRetryLastMessage}
                 disabled={!isOnline || messageSendState.status === "running" || messageSendState.status === "retrying"}
-                className="rounded-md bg-[var(--app-cyan)] px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
+                className="rounded-md bg-[var(--app-cyan)] px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110 disabled:opacity-50"
               >
                 Retry
               </button>
@@ -3114,10 +3124,10 @@ const availableUsers = useMemo(() => {
               >
             {activeTab === "chats" && (
               <section className="flex h-full min-h-0 flex-col overflow-hidden bg-app xl:grid xl:grid-cols-[390px_minmax(0,1fr)]">
-                <aside className="messenger-surface flex min-h-[320px] shrink-0 flex-col border-b-0 border-l-0 border-t-0 bg-panel-strong xl:min-h-0 xl:w-[390px] xl:border-r">
-                  <header className="flex h-[66px] items-center justify-between border-b border-app px-5">
+                <aside className="messenger-surface flex min-h-[320px] shrink-0 flex-col border-b-0 border-l-0 border-t-0 bg-panel-strong xl:min-h-0 xl:w-[340px] xl:border-r">
+                  <header className="flex min-h-[72px] items-center justify-between border-b border-app px-5">
                     <div className="flex items-center gap-3">
-                      <h2 className="font-display text-[1.45rem] font-semibold text-app">Chats</h2>
+                      <h2 className="font-display text-2xl font-semibold tracking-tight text-app">Chats</h2>
                       {archivedChats.length > 0 ? (
                         <button
                           type="button"
@@ -3135,16 +3145,20 @@ const availableUsers = useMemo(() => {
                     </div>
                     <button
                       type="button"
-                      aria-label="Add friend"
-                      title="Add friend"
-                      onClick={() => setActiveTab("friends")}
-                      className="text-app-muted transition hover:text-app"
+                      aria-label="New chat"
+                      title="New chat"
+                      onClick={() => {
+                        setActiveTab("friends");
+                        setIsMobileAddFriendOpen(true);
+                      }}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:translate-y-px"
                     >
-                      <Plus className="h-5 w-5" />
+                      <Plus className="h-4 w-4" />
+                      <span>New chat</span>
                     </button>
                   </header>
                   <div className="shrink-0 px-4 py-3">
-                    <div className="input-shell flex h-11 items-center gap-3 border border-app bg-panel-soft px-4 transition focus-within:bg-[var(--app-panel)] focus-within:ring-1 focus-within:ring-[var(--app-cyan)]/20">
+                    <div className="input-shell flex h-11 items-center gap-3 rounded-lg border border-app bg-panel-soft px-3.5 transition focus-within:border-primary/50 focus-within:bg-[var(--app-panel)] focus-within:ring-2 focus-within:ring-primary/15">
                     <Search className="h-4 w-4 text-app-muted" />
                     <input
                       value={chatSearch}
@@ -3153,10 +3167,53 @@ const availableUsers = useMemo(() => {
                       className="w-full bg-transparent text-sm text-app outline-none placeholder:text-app-muted"
                     />
                     </div>
+                    <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5">
+                      {(["all", "unread", "groups"] as const).map((filter) => (
+                        <button
+                          key={filter}
+                          type="button"
+                          onClick={() => setChatFilter(filter)}
+                          aria-pressed={chatFilter === filter}
+                          className={cn(
+                            "min-h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:translate-y-px",
+                            chatFilter === filter
+                              ? "border-primary/25 bg-primary/12 text-primary"
+                              : "border-app bg-transparent text-app-muted hover:bg-panel-soft hover:text-app"
+                          )}
+                        >
+                          {filter[0].toUpperCase() + filter.slice(1)}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  <div className="flex-1 overflow-y-auto pb-24 scrollbar-thin lg:pb-0">
-                    {displayedChats.map((chat) => {
+                  <VirtualizedChatList
+                    items={displayedChats}
+                    itemHeight={76}
+                    className="flex-1 overflow-y-auto pb-24 scrollbar-thin lg:pb-0"
+                    getKey={(chat) => chat.id}
+                    emptyState={
+                      chats === undefined ? (
+                        <div className="space-y-2 px-4 py-4" aria-label="Loading chats">
+                          {[1, 2, 3].map((row) => <div key={row} className="flex min-h-[64px] items-center gap-3 rounded-lg px-2"><span className="h-10 w-10 animate-pulse rounded-full bg-raised" /><span className="flex-1 space-y-2"><span className="block h-3 w-2/3 animate-pulse rounded bg-raised" /><span className="block h-2.5 w-1/2 animate-pulse rounded bg-raised" /></span></div>)}
+                        </div>
+                      ) : (
+                        <div className="px-5 py-10 text-center text-sm text-app-muted">
+                          {showArchivedChats
+                            ? isSearchingChats
+                              ? "No archived chats match this search."
+                              : "No archived chats yet."
+                            : isSearchingChats
+                              ? "No active chats match this search."
+                              : chatFilter === "unread"
+                                ? "No unread chats."
+                                : chatFilter === "groups"
+                                  ? "No group chats yet."
+                                  : "No chats yet."}
+                        </div>
+                      )
+                    }
+                    renderItem={(chat) => {
                       const counterpart =
                         !chat.isGroup &&
                         chat.participants.find((participant) => participant.userId !== user.id)?.user;
@@ -3164,46 +3221,48 @@ const availableUsers = useMemo(() => {
 
                       return (
                         <button
-                          key={chat.id}
                           type="button"
                           onClick={() => {
                             setSelectedChatId(chat.id);
                             setIsMobileThreadOpen(true);
                           }}
                           className={cn(
-                            "messenger-row flex w-full items-center gap-3.5 px-4 py-3 text-left transition",
-                            selectedChatId === chat.id ? "messenger-row-active bg-[var(--app-panel)]" : ""
+                            "messenger-row flex w-full items-center gap-3 px-4 py-3 text-left transition-[background-color,transform] hover:bg-panel-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary active:bg-raised",
+                            selectedChatId === chat.id ? "messenger-row-active bg-primary/8" : ""
                           )}
                         >
-                          <Avatar user={counterpart || undefined} fallback={title} size="md" />
-                          <div className="flex min-w-0 flex-1 flex-col justify-center overflow-hidden border-b border-app pb-3 pt-1">
+                          <span className="relative shrink-0">
+                            <Avatar user={counterpart || undefined} fallback={title} size="md" />
+                            {counterpart?.isOnline ? <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[var(--app-panel-strong)] bg-primary" /> : null}
+                          </span>
+                          <div className="flex min-w-0 flex-1 flex-col justify-center overflow-hidden border-b border-border pb-3 pt-1">
                             <div className="flex items-center justify-between gap-3">
                               <div className="flex min-w-0 items-center gap-2">
-                                <p className="truncate font-medium text-app">{title}</p>
+                                <p className="truncate font-medium text-foreground">{title}</p>
                                 {chat.preferences?.isLocked ? (
-                                  <span className="rounded-full border border-app bg-panel-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-app-muted">
+                                  <span className="rounded-full border border-border bg-raised px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
                                     Locked
                                   </span>
                                 ) : null}
                                 {chat.preferences?.isPinned ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--app-cyan)]/20 bg-[var(--app-cyan)]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--app-cyan)]">
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
                                     <Pin className="h-3 w-3" />
                                     Pin
                                   </span>
                                 ) : null}
                               </div>
-                                      <span className={cn("text-[11px]", chat.unreadCount > 0 ? "font-semibold text-[var(--app-accent)]" : "text-app-muted")}>
+                              <span className={cn("text-[11px]", chat.unreadCount > 0 ? "font-semibold text-primary" : "text-muted")}>
                                 {formatDistanceToNowStrict(chat.lastMessageAt)}
                               </span>
                             </div>
                             <div className="mt-0.5 flex items-center justify-between gap-3">
-                              <span className="truncate text-[13px] text-app-muted">
+                              <span className="truncate text-[13px] text-muted">
                                 {chat.preferences?.isLocked
                                   ? "Locked chat"
                                   : chat.lastMessagePreview || "No messages yet"}
                               </span>
                               {chat.unreadCount > 0 && (
-                                      <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--app-accent)] px-1.5 text-[10px] font-bold text-white">
+                                <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">
                                   {chat.unreadCount}
                                 </span>
                               )}
@@ -3211,19 +3270,8 @@ const availableUsers = useMemo(() => {
                           </div>
                         </button>
                       );
-                    })}
-                    {displayedChats.length === 0 ? (
-                      <div className="px-5 py-10 text-center text-sm text-app-muted">
-                        {showArchivedChats
-                          ? isSearchingChats
-                            ? "No archived chats match this search."
-                            : "No archived chats yet."
-                          : isSearchingChats
-                            ? "No active chats match this search."
-                            : "No chats yet. Add a friend to start."}
-                      </div>
-                    ) : null}
-                  </div>
+                    }}
+                  />
                 </aside>
 
                 <main className={cn("relative flex min-h-0 flex-col bg-app", isMobileThreadOpen ? "fixed inset-x-0 bottom-0 top-0 z-30 md:static" : "hidden md:flex xl:flex")}>
@@ -3393,9 +3441,9 @@ const availableUsers = useMemo(() => {
                                   className={cn(
                                     "rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]",
                                     currentContactKeyStatus === "verified"
-                                      ? "bg-emerald-500/12 text-emerald-600"
+                                      ? "bg-primary/15 text-primary"
                                       : currentContactKeyStatus === "changed"
-                                        ? "bg-amber-500/12 text-amber-600"
+                                        ? "bg-accent text-accent-foreground"
                                         : "bg-[var(--app-accent)]/10 text-[var(--app-accent)]"
                                   )}
                                 >
@@ -3445,7 +3493,7 @@ const availableUsers = useMemo(() => {
                                 ) : null}
                               </div>
                               {currentContactKeyStatus === "changed" ? (
-                                <div className="mt-2 border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-app">
+                                <div className="mt-2 border border-accent/50 bg-accent px-3 py-2 text-xs leading-5 text-app">
                                   Key changed. Compare again.
                                 </div>
                               ) : null}
@@ -3478,7 +3526,7 @@ const availableUsers = useMemo(() => {
                               type="button"
                               onClick={() => void handleBlockUser(currentCounterpart)}
                               disabled={blockingUserId === currentCounterpart.id}
-                              className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--app-accent)] px-4 py-2 text-sm font-medium text-white transition hover:brightness-110 disabled:opacity-60"
+                              className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--app-accent)] px-4 py-2 text-sm font-medium text-primary-foreground transition hover:brightness-110 disabled:opacity-60"
                             >
                               {blockingUserId === currentCounterpart.id ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -3492,7 +3540,7 @@ const availableUsers = useMemo(() => {
                       ) : null}
 
                       {isCurrentChatLocked ? (
-                        <div className="absolute inset-x-4 bottom-4 top-[5.2rem] z-20 flex items-center justify-center border border-app bg-[var(--app-panel)] p-4 shadow-[0_16px_42px_rgba(0,0,0,0.2)] backdrop-blur-xl">
+                        <div className="absolute inset-x-4 bottom-4 top-[5.2rem] z-20 flex items-center justify-center border border-app bg-[var(--app-panel)] p-4 shadow-[0_16px_42px_rgba(0,0,0,0.2)]">
                           <div className="max-w-xs text-center">
                             <Lock className="mx-auto h-8 w-8 text-[var(--app-cyan)]" />
                             <h3 className="mt-3 text-lg font-semibold text-app">Locked chat</h3>
@@ -3502,7 +3550,7 @@ const availableUsers = useMemo(() => {
                             <button
                               type="button"
                               onClick={handleUnlockCurrentChat}
-                              className="mt-4 rounded-full bg-[var(--app-cyan)] px-4 py-2 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(6,182,212,0.2)] transition hover:brightness-105"
+                              className="mt-4 rounded-full bg-[var(--app-cyan)] px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[0_12px_28px_rgba(6,182,212,0.2)] transition hover:brightness-105"
                             >
                               Unlock
                             </button>
@@ -3523,8 +3571,8 @@ const availableUsers = useMemo(() => {
 
                       {currentCounterpart && currentContactKeyStatus !== "verified" ? (
                         <div className="mx-3 mt-3 flex justify-center">
-                          <div className="flex w-full max-w-[34rem] items-center gap-3 border border-amber-400/25 bg-[linear-gradient(135deg,rgba(245,158,11,0.13),color-mix(in_srgb,var(--app-panel)_94%,transparent))] px-3 py-2 text-app shadow-[0_12px_32px_rgba(0,0,0,0.16)] backdrop-blur-xl">
-                            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-amber-300/25 bg-amber-400/10 text-amber-300">
+                          <div className="flex w-full max-w-[34rem] items-center gap-3 border border-accent/50 bg-[linear-gradient(135deg,rgba(245,158,11,0.13),color-mix(in_srgb,var(--app-panel)_94%,transparent))] px-3 py-2 text-app shadow-[0_12px_32px_rgba(0,0,0,0.16)]">
+                            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-accent/50 bg-accent text-accent-foreground">
                               <ShieldAlert className="h-4 w-4" />
                             </span>
                             <div className="min-w-0 flex-1">
@@ -3535,11 +3583,11 @@ const availableUsers = useMemo(() => {
                                 {currentContactKeyStatus === "changed" ? "Compare again before trusted chats." : "Match the 6 groups on both devices."}
                               </p>
                             </div>
-                            <div className="h-8 w-px shrink-0 bg-amber-300/20" />
+                            <div className="h-8 w-px shrink-0 bg-accent" />
                             <button
                               type="button"
                               onClick={() => setIsContactSheetOpen(true)}
-                              className="shrink-0 rounded-full bg-amber-300 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:brightness-105"
+                              className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-foreground transition hover:brightness-105"
                             >
                               Compare
                             </button>
@@ -3565,47 +3613,52 @@ const availableUsers = useMemo(() => {
                             </p>
                           </div>
                         ) : (
-                          visibleMessages.map((message) => {
-                            const resolvedMessage = resolveMessageMedia(message);
-                            const replyCount = threadReplyMap.get(message.id)?.length ?? 0;
-                            const isOwnMessage = resolvedMessage.senderId === user.id;
-                            return (
-                              <div key={message.id}>
-                                <MessageBubble
-                                  message={resolvedMessage}
-                                  own={isOwnMessage}
-                                  translatedContent={translatedMessages[resolvedMessage.id]}
-                                  mediaRoom={mediaRoom}
-                                  onEdit={isOwnMessage && resolvedMessage.messageType === "text" ? () => handleBeginEditMessage(resolvedMessage) : undefined}
-                                  onForward={() => handleForwardMessage(resolvedMessage)}
-                                  onOpenThread={() => handleOpenThread(resolvedMessage)}
-                                  onReport={() => handleReportMessage(resolvedMessage)}
-                                  onStar={() => void handleToggleStarMessage(resolvedMessage)}
-                                  isStarred={starredMessageIds.has(resolvedMessage.id)}
-                                  onReact={(emoji) => void handleQuickReaction(resolvedMessage.id, emoji)}
-                                  onReply={() => handleReplyMessage(resolvedMessage)}
-                                  onSyncMedia={(payload) => void handleSyncInlineMedia(payload)}
-                                  onVote={(optionId) => void handlePollVote(resolvedMessage.id, optionId)}
-                                />
-                                {replyCount > 0 ? (
-                                  <div className={cn("mt-1 flex", isOwnMessage ? "justify-end pr-12" : "justify-start pl-12")}>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleOpenThread(resolvedMessage)}
-                                      className="inline-flex items-center justify-center gap-2 rounded-full border border-[var(--app-cyan)]/20 bg-[var(--app-cyan)]/10 px-3 py-1 text-[11px] font-semibold uppercase leading-none tracking-[0.14em] text-[var(--app-cyan)]"
-                                    >
-                                      {replyCount} repl{replyCount === 1 ? "y" : "ies"}
-                                    </button>
-                                  </div>
-                                ) : null}
-                              </div>
-                            );
-                          })
+                          <VirtualizedMessageList
+                            items={visibleMessages}
+                            scrollContainerRef={messageListRef}
+                            getKey={(message) => message.id}
+                            renderItem={(message) => {
+                              const resolvedMessage = resolveMessageMedia(message);
+                              const replyCount = threadReplyMap.get(message.id)?.length ?? 0;
+                              const isOwnMessage = resolvedMessage.senderId === user.id;
+                              return (
+                                <>
+                                  <MessageBubble
+                                    message={resolvedMessage}
+                                    own={isOwnMessage}
+                                    translatedContent={translatedMessages[resolvedMessage.id]}
+                                    mediaRoom={mediaRoom}
+                                    onEdit={isOwnMessage && resolvedMessage.messageType === "text" ? () => handleBeginEditMessage(resolvedMessage) : undefined}
+                                    onForward={() => handleForwardMessage(resolvedMessage)}
+                                    onOpenThread={() => handleOpenThread(resolvedMessage)}
+                                    onReport={() => handleReportMessage(resolvedMessage)}
+                                    onStar={() => void handleToggleStarMessage(resolvedMessage)}
+                                    isStarred={starredMessageIds.has(resolvedMessage.id)}
+                                    onReact={(emoji) => void handleQuickReaction(resolvedMessage.id, emoji)}
+                                    onReply={() => handleReplyMessage(resolvedMessage)}
+                                    onSyncMedia={(payload) => void handleSyncInlineMedia(payload)}
+                                    onVote={(optionId) => void handlePollVote(resolvedMessage.id, optionId)}
+                                  />
+                                  {replyCount > 0 ? (
+                                    <div className={cn("mt-1 flex", isOwnMessage ? "justify-end pr-12" : "justify-start pl-12")}>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleOpenThread(resolvedMessage)}
+                                        className="inline-flex items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/15 px-3 py-1 text-[11px] font-semibold uppercase leading-none tracking-[0.14em] text-primary"
+                                      >
+                                        {replyCount} repl{replyCount === 1 ? "y" : "ies"}
+                                      </button>
+                                    </div>
+                                  ) : null}
+                                </>
+                              );
+                            }}
+                          />
                         )}
                       </div>
 
                       {activeThreadRoot ? (
-                        <aside className="mx-3 mb-2 max-h-[38vh] overflow-hidden border border-app bg-[var(--app-panel)] p-3 shadow-[0_14px_34px_rgba(0,0,0,0.2)] backdrop-blur-xl md:absolute md:bottom-[5.75rem] md:right-4 md:z-20 md:mx-0 md:w-[min(24rem,calc(100%-2rem))]">
+                        <aside className="mx-3 mb-2 max-h-[38vh] overflow-hidden border border-app bg-[var(--app-panel)] p-3 shadow-[0_14px_34px_rgba(0,0,0,0.2)] md:absolute md:bottom-[5.75rem] md:right-4 md:z-20 md:mx-0 md:w-[min(24rem,calc(100%-2rem))]">
                           <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
                               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--app-cyan)]/80">Thread</p>
@@ -3756,7 +3809,7 @@ const availableUsers = useMemo(() => {
                                 type="button"
                                 onClick={handleRetryLastMessage}
                                 disabled={!isOnline || messageSendState.status === "running" || messageSendState.status === "retrying"}
-                                className="rounded-full bg-[var(--app-cyan)] px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
+                                className="rounded-full bg-[var(--app-cyan)] px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110 disabled:opacity-50"
                               >
                                 Retry
                               </button>
@@ -3798,7 +3851,7 @@ const availableUsers = useMemo(() => {
                               {isUploadingAttachment || isUploadingVoiceNote ? (
                                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--app-panel)]">
                                   <div
-                                    className="h-full rounded-full bg-[var(--app-cyan)] transition-all"
+                                    className="h-full rounded-full bg-[var(--app-cyan)] transition-[transform,opacity]"
                                     style={{
                                       width: `${Math.max(
                                         6,
@@ -3943,7 +3996,7 @@ const availableUsers = useMemo(() => {
                                 className={cn(
                                   "inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-medium transition",
                                   isRecordingVoiceNote
-                                    ? "button-accent text-white"
+                                    ? "button-accent text-primary-foreground"
                                     : "border border-app bg-[var(--app-panel)] text-app",
                                   isUploadingVoiceNote && "cursor-not-allowed opacity-70"
                                 )}
@@ -4045,7 +4098,7 @@ const availableUsers = useMemo(() => {
                             ) : null}
                           </div>
                         ) : null}
-              <div className="border border-app bg-[linear-gradient(180deg,color-mix(in_srgb,var(--app-panel-strong)_94%,rgba(255,255,255,0.04)),color-mix(in_srgb,var(--app-panel)_96%,transparent))] p-2 shadow-[0_14px_34px_rgba(0,0,0,0.14)] backdrop-blur-2xl">
+              <div className="border border-app bg-[linear-gradient(180deg,color-mix(in_srgb,var(--app-panel-strong)_94%,rgba(255,255,255,0.04)),color-mix(in_srgb,var(--app-panel)_96%,transparent))] p-2 shadow-[0_14px_34px_rgba(0,0,0,0.14)]">
                           <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
                             <div className="order-1 flex shrink-0 items-center gap-2">
                               <button
@@ -4148,7 +4201,7 @@ const availableUsers = useMemo(() => {
                                 className={cn(
                                   "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition",
                                   isRecordingVoiceNote || messageType === "audio"
-                                    ? "bg-emerald-500/14 text-emerald-600 shadow-[0_10px_30px_rgba(16,185,129,0.12)]"
+                                    ? "bg-primary/15 text-primary shadow-[0_10px_30px_rgba(16,185,129,0.12)]"
                                     : "border border-app bg-panel-soft text-app hover:bg-[var(--app-panel)]",
                                 )}
                                 aria-label={isRecordingVoiceNote ? "Stop voice note recording" : "Record voice note"}
@@ -4163,7 +4216,7 @@ const availableUsers = useMemo(() => {
                               </button>
 
                               {showComposerEmojiPicker ? (
-                                <div className="absolute bottom-[calc(100%+0.75rem)] left-0 z-30 w-[min(22rem,calc(100vw-2rem))] rounded-[1.5rem] border border-app bg-[var(--app-panel)] p-3 shadow-[0_24px_60px_rgba(17,24,39,0.14)] backdrop-blur-2xl">
+                                <div className="absolute bottom-[calc(100%+0.75rem)] left-0 z-30 w-[min(22rem,calc(100vw-2rem))] rounded-[1.5rem] border border-app bg-[var(--app-panel)] p-3 shadow-[0_24px_60px_rgba(17,24,39,0.14)]">
                                   <div className="mb-2 flex items-center justify-between">
                                     <span className="text-[11px] uppercase tracking-[0.18em] text-app-muted">
                                       Emojis
@@ -4191,7 +4244,7 @@ const availableUsers = useMemo(() => {
                                 </div>
                               ) : null}
                               {showStickerGifPicker ? (
-                                <div className="absolute bottom-[calc(100%+0.75rem)] left-0 z-30 w-[min(24rem,calc(100vw-2rem))] rounded-[1.5rem] border border-app bg-[var(--app-panel)] p-3 shadow-[0_24px_60px_rgba(17,24,39,0.14)] backdrop-blur-2xl">
+                                <div className="absolute bottom-[calc(100%+0.75rem)] left-0 z-30 w-[min(24rem,calc(100vw-2rem))] rounded-[1.5rem] border border-app bg-[var(--app-panel)] p-3 shadow-[0_24px_60px_rgba(17,24,39,0.14)]">
                                   <div className="mb-3 flex items-center justify-between">
                                     <span className="text-[11px] uppercase tracking-[0.18em] text-app-muted">
                                       Stickers and GIFs
@@ -4224,7 +4277,7 @@ const availableUsers = useMemo(() => {
                                         onClick={() => handlePickGif(gif.url)}
                                         className="overflow-hidden rounded-[1rem] border border-app bg-panel-soft text-left transition hover:bg-[var(--app-panel)]"
                                       >
-                                        <img src={gif.url} alt={gif.label} className="h-20 w-full object-cover" />
+                                        <img src={gif.url} alt={gif.label} className="h-20 w-full object-cover"  loading="lazy" decoding="async"/>
                                         <span className="block px-3 py-2 text-xs font-semibold text-app">{gif.label}</span>
                                       </button>
                                     ))}
@@ -4243,7 +4296,7 @@ const availableUsers = useMemo(() => {
                               (editingMessage ? !editDraft.trim() : false) ||
                               (messageType === "audio" && !voiceNoteUrl)
                             }
-                            className="order-2 ml-auto inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[1.1rem] bg-[linear-gradient(180deg,#61d8ff,#0aa0ff)] px-4 text-sm font-semibold leading-none text-[#041218] shadow-[0_18px_40px_rgba(10,160,255,0.28)] transition hover:-translate-y-0.5 hover:shadow-[0_24px_48px_rgba(10,160,255,0.32)] disabled:opacity-60 sm:order-3 sm:ml-0 sm:h-[62px] sm:min-w-[6.25rem] sm:rounded-[1.35rem] md:px-5"
+                            className="order-2 ml-auto inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[1.1rem] bg-primary px-4 text-sm font-semibold leading-none text-primary-foreground transition-[transform,opacity] hover:-translate-y-0.5 hover:opacity-92 disabled:opacity-60 sm:order-3 sm:ml-0 sm:h-[62px] sm:min-w-[6.25rem] sm:rounded-[1.35rem] md:px-5"
                           >
                             {editingMessage ? <Edit3 className="h-5 w-5" /> : <Send className="h-5 w-5" />}
                             <span className="hidden sm:inline">{editingMessage ? "Save" : "Send"}</span>
@@ -4266,45 +4319,22 @@ const availableUsers = useMemo(() => {
                       </form>
                     </>
                   ) : (
-                    <div className="flex h-full items-center justify-center p-6">
-                      <div className="soft-pop w-full max-w-sm text-center">
-                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-app bg-panel-soft text-[var(--app-cyan)]">
-                          <MessageSquareText className="h-7 w-7" />
-                        </div>
-                        <h3 className="mt-4 text-lg font-semibold text-app">ConvoSphere</h3>
-                        <p className="mx-auto mt-1 max-w-[18rem] text-sm leading-6 text-app-muted">
-                          Pick a chat to continue.
-                        </p>
-                        <div className="mt-5 grid grid-cols-3 gap-3">
-                          <button
-                            type="button"
-                            onClick={() => setActiveTab("friends")}
-                            className="flex aspect-square items-center justify-center border border-app bg-panel-soft text-app-muted transition hover:bg-[var(--app-panel)] hover:text-app"
-                            aria-label="Contacts"
-                            title="Contacts"
-                          >
-                            <Users2 className="h-5 w-5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setActiveTab("stories")}
-                            className="flex aspect-square items-center justify-center border border-app bg-panel-soft text-app-muted transition hover:bg-[var(--app-panel)] hover:text-app"
-                            aria-label="Status"
-                            title="Status"
-                          >
-                            <BookImage className="h-5 w-5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setActiveTab("features")}
-                            className="flex aspect-square items-center justify-center border border-app bg-panel-soft text-app-muted transition hover:bg-[var(--app-panel)] hover:text-app"
-                            aria-label="ConvoCade"
-                            title="ConvoCade"
-                          >
-                            <Gamepad2 className="h-5 w-5" />
-                          </button>
-                        </div>
-                      </div>
+                    <div className="flex h-full min-h-0 items-start justify-center overflow-y-auto bg-app">
+                      <ChatEmptyState
+                        user={user}
+                        hasChats={Boolean(chats?.some((chat) => !chat.preferences?.isArchived))}
+                        friends={friends}
+                        incomingRequests={incomingRequests}
+                        onAddFriend={() => {
+                          setActiveTab("friends");
+                          setIsMobileAddFriendOpen(true);
+                        }}
+                        onOpenChat={(friend) => {
+                          void handleCreateDirect(friend.id);
+                        }}
+                        onOpenMoments={() => setActiveTab("stories")}
+                        onOpenGames={() => setActiveTab("features")}
+                      />
                     </div>
                   )}
                 </main>
@@ -4505,7 +4535,7 @@ const availableUsers = useMemo(() => {
         onTabChange={handlePrimaryTabChange}
       />
       {reportTarget ? (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/45 px-4 py-6 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-background/85 px-4 py-6">
           <form
             onSubmit={handleSubmitReport}
             className="w-full max-w-sm border border-app bg-[var(--app-panel-strong)] p-4 text-app shadow-[0_16px_44px_rgba(0,0,0,0.24)]"
@@ -4570,7 +4600,7 @@ const availableUsers = useMemo(() => {
               <button
                 type="submit"
                 disabled={isSubmittingReport}
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--app-accent)] px-4 py-2 text-sm font-medium text-white transition hover:brightness-110 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--app-accent)] px-4 py-2 text-sm font-medium text-primary-foreground transition hover:brightness-110 disabled:opacity-60"
               >
                 {isSubmittingReport ? <Loader2 className="h-4 w-4 animate-spin" /> : <Flag className="h-4 w-4" />}
                 Submit
@@ -4579,50 +4609,61 @@ const availableUsers = useMemo(() => {
           </form>
         </div>
       ) : null}
-      <ScreenEffectOverlay effect={activeScreenEffect} />
       <Suspense fallback={null}>
-      <CallOverlay
-        call={currentLiveCall}
-        chatId={currentLiveCall?.chatId ?? selectedChatId}
-        sessionToken={sessionToken}
-        currentUser={user}
-        ringtoneTone={currentRingtoneTone}
-      />
+        <ScreenEffectOverlay effect={activeScreenEffect} />
       </Suspense>
-      {currentChat ? (
-        <ChatSettingsSheet
-          chat={currentChat}
-          title={currentChatTitle}
-          preferences={currentChatPreferences}
-          isOpen={isChatSettingsOpen}
-          onClose={() => {
-            setIsChatSettingsOpen(false);
-            SoundManager.playModalClose();
-          }}
-          onThemeChange={handleChatThemeChange}
-          onBackgroundUpload={handleChatBackgroundUpload}
-          onClearBackground={handleClearChatBackground}
-          onNotificationToneChange={handleCurrentChatNotificationToneChange}
-          onRingtoneChange={handleCurrentChatRingtoneChange}
-          onPreviewNotificationTone={(tone) => SoundManager.previewNotificationTone(tone)}
-          onPreviewRingtoneTone={(tone) => SoundManager.previewRingtoneTone(tone)}
-          onArchiveToggle={handleArchiveCurrentChat}
-          onLockToggle={handleLockCurrentChat}
-          onPinToggle={handlePinCurrentChat}
-          backgroundInputRef={chatBackgroundInputRef}
+      <Suspense fallback={null}>
+        <CallOverlay
+          call={currentLiveCall}
+          chatId={currentLiveCall?.chatId ?? selectedChatId}
+          sessionToken={sessionToken}
+          currentUser={user}
+          ringtoneTone={currentRingtoneTone}
         />
+      </Suspense>
+      {currentChat && isChatSettingsOpen ? (
+        <Suspense fallback={null}>
+          <ChatSettingsSheet
+            chat={currentChat}
+            title={currentChatTitle}
+            preferences={currentChatPreferences}
+            isOpen={isChatSettingsOpen}
+            onClose={() => {
+              setIsChatSettingsOpen(false);
+              SoundManager.playModalClose();
+            }}
+            onThemeChange={handleChatThemeChange}
+            onBackgroundUpload={handleChatBackgroundUpload}
+            onClearBackground={handleClearChatBackground}
+            onNotificationToneChange={handleCurrentChatNotificationToneChange}
+            onRingtoneChange={handleCurrentChatRingtoneChange}
+            onPreviewNotificationTone={(tone) => SoundManager.previewNotificationTone(tone)}
+            onPreviewRingtoneTone={(tone) => SoundManager.previewRingtoneTone(tone)}
+            onArchiveToggle={handleArchiveCurrentChat}
+            onLockToggle={handleLockCurrentChat}
+            onPinToggle={handlePinCurrentChat}
+            backgroundInputRef={chatBackgroundInputRef}
+          />
+        </Suspense>
       ) : null}
       {isStoryStudioOpen ? (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--app-bg)]/90 backdrop-blur-md sm:p-6 overflow-hidden">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-background/90 sm:p-6">
           <div
             className={cn(
               "relative overflow-hidden fade-slide-enter",
               storyMediaUrl
                 ? "h-full w-full shadow-2xl sm:max-h-[94vh] sm:max-w-[420px]"
-                : "w-full max-w-sm border border-app bg-[var(--app-panel-strong)] shadow-[0_18px_50px_rgba(0,0,0,0.26)]"
+                : "w-full max-w-sm border border-border bg-surface shadow-[var(--app-shadow)]"
             )}
           >
-            <StatusComposer
+            <Suspense
+              fallback={
+                <div className="flex h-64 items-center justify-center bg-surface text-muted">
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                </div>
+              }
+            >
+              <StatusComposer
               mediaUrl={storyMediaUrl}
               mediaType={storyMediaType}
               mediaFileName={storyMediaFileName}
@@ -4648,12 +4689,13 @@ const availableUsers = useMemo(() => {
               uploadProgress={storyUploadState.progress}
               uploadStatus={storyUploadState.status}
               uploadError={storyUploadState.status === "failed" ? storyUploadState.error : undefined}
-            />
+              />
+            </Suspense>
           </div>
         </div>
       ) : null}
       {isYouTubePickerOpen && (
-        <div className={"fixed inset-0 z-40 flex items-center justify-center bg-[var(--app-panel)] px-4 backdrop-blur-sm"}>
+        <div className={"fixed inset-0 z-40 flex items-center justify-center bg-[var(--app-panel)] px-4"}>
     <div className={"glass-panel max-h-[85vh] w-full max-w-5xl overflow-hidden border border-app bg-[var(--app-panel)]"}>
             <div className={"flex items-center justify-between gap-4 border-b border-app px-5 py-4"}>
               <div>
@@ -4694,7 +4736,7 @@ const availableUsers = useMemo(() => {
                           src={item.thumbnailUrl}
                           alt={item.title}
                           className="h-56 w-full object-cover"
-                        />
+                         loading="lazy" decoding="async"/>
                       ) : (
                           <div className={"flex h-56 items-center justify-center bg-panel-soft text-app-muted"}>                          <Video className="h-8 w-8" />
                         </div>

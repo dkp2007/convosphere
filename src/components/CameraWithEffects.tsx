@@ -116,11 +116,23 @@ export default function CameraWithEffects({ onCapture, onClose }: CameraWithEffe
   useEffect(() => {
     let disposed = false;
 
+    const scheduleFrame = (drawOverlay: () => void) => {
+      if (!disposed && document.visibilityState === "visible") {
+        animationRef.current = requestAnimationFrame(drawOverlay);
+      } else {
+        animationRef.current = null;
+      }
+    };
+
     const drawOverlay = () => {
+      if (disposed || document.visibilityState !== "visible") {
+        animationRef.current = null;
+        return;
+      }
       const video = videoRef.current;
       const canvas = canvasRef.current;
       if (!video || !canvas) {
-        animationRef.current = requestAnimationFrame(drawOverlay);
+        scheduleFrame(drawOverlay);
         return;
       }
 
@@ -131,7 +143,7 @@ export default function CameraWithEffects({ onCapture, onClose }: CameraWithEffe
 
       const context = canvas.getContext("2d");
       if (!context) {
-        animationRef.current = requestAnimationFrame(drawOverlay);
+        scheduleFrame(drawOverlay);
         return;
       }
 
@@ -203,12 +215,17 @@ export default function CameraWithEffects({ onCapture, onClose }: CameraWithEffe
         context.strokeRect(28, 28, width - 56, height - 56);
       }
 
-      animationRef.current = requestAnimationFrame(drawOverlay);
+      scheduleFrame(drawOverlay);
     };
 
-    animationRef.current = requestAnimationFrame(drawOverlay);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") scheduleFrame(drawOverlay);
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    scheduleFrame(drawOverlay);
     return () => {
       disposed = true;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
         animationRef.current = null;
@@ -237,7 +254,7 @@ export default function CameraWithEffects({ onCapture, onClose }: CameraWithEffe
   };
 
   return (
-    <div className={cn("fixed inset-0 z-[80] flex items-center justify-center px-4 backdrop-blur-md", "bg-[var(--app-panel)]")}>
+    <div className={cn("fixed inset-0 z-[80] flex items-center justify-center px-4", "bg-[var(--app-panel)]")}>
       <div className={cn("w-full max-w-5xl overflow-hidden rounded-[2rem] border", "border-app bg-[var(--app-panel)] shadow-[0_32px_90px_rgba(6,182,212,0.16)]")}>
         <div className={cn("flex items-center justify-between border-b px-5 py-4", "border-app")}>
           <div>
@@ -314,11 +331,11 @@ export default function CameraWithEffects({ onCapture, onClose }: CameraWithEffe
                         "flex items-center gap-2 rounded-2xl border px-3 py-3 text-sm transition",
                         overlay === item.id
                           ? isLightTheme
-                            ? "border-cyan-200 bg-cyan-50 text-[var(--app-cyan)]"
-                            : "border-cyan-400/40 bg-cyan-400/10 text-[var(--app-text)]"
+                            ? "border-primary/40 bg-primary/15 text-[var(--app-cyan)]"
+                            : "border-primary/40 bg-primary/15 text-[var(--app-text)]"
                           : isLightTheme
                             ? "border-app bg-panel-soft text-app"
-                            : "border-white/10 bg-[var(--app-panel)]/5 text-slate-300"
+                            : "border-border bg-[var(--app-panel)]/5 text-muted"
                       )}
                     >
                       <Icon className="h-4 w-4" />

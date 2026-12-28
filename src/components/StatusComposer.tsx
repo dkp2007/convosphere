@@ -662,7 +662,7 @@ export default function StatusComposer({
               type="button"
               onClick={() => cameraInputRef.current?.click()}
               disabled={isUploadingMedia}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--app-cyan)] px-4 text-sm font-semibold text-white shadow-[0_16px_34px_rgba(6,182,212,0.24)] transition active:scale-95 disabled:opacity-50"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--app-cyan)] px-4 text-sm font-semibold text-primary-foreground shadow-[0_16px_34px_rgba(6,182,212,0.24)] transition active:scale-95 disabled:opacity-50"
             >
               <Camera className="h-5 w-5" />
               Camera
@@ -685,7 +685,7 @@ export default function StatusComposer({
                 type="button"
                 onClick={() => startTextStory(colors)}
                 disabled={isUploadingMedia}
-                className="h-14 border border-white/18 shadow-[0_12px_30px_rgba(0,0,0,0.18)] transition hover:-translate-y-0.5 disabled:opacity-50"
+                className="h-14 border border-border shadow-[0_12px_30px_rgba(0,0,0,0.18)] transition hover:-translate-y-0.5 disabled:opacity-50"
                 style={{ background: `linear-gradient(135deg, ${colors[0]}, ${colors[1]})` }}
                 aria-label="Start text story"
               />
@@ -696,7 +696,7 @@ export default function StatusComposer({
             <div className="mx-auto w-full max-w-xs">
               <div className="h-1.5 overflow-hidden rounded-full bg-panel-soft">
                 <div
-                  className="h-full rounded-full bg-[var(--app-cyan)] transition-all"
+                  className="h-full rounded-full bg-[var(--app-cyan)] transition-[transform,opacity]"
                   style={{ width: `${Math.max(6, Math.min(100, uploadProgress))}%` }}
                 />
               </div>
@@ -737,18 +737,17 @@ export default function StatusComposer({
   }
 
   return (
-    <div className="convo-status-composer convo-status-composer-active relative flex h-full w-full flex-col overflow-hidden bg-black text-white">
+    <div className="convo-status-composer convo-status-composer-active relative flex h-full w-full flex-col overflow-hidden bg-background text-foreground">
       <div
         ref={stageRef}
         className={cn(
-          "absolute inset-0 z-0 touch-none bg-black",
-          activeMode === "draw" && "z-20 cursor-crosshair",
-          activeMode === "text" && "blur-[2px]"
+          "absolute inset-0 z-0 touch-none bg-background",
+          activeMode === "draw" && "z-20 cursor-crosshair"
         )}
       >
         <StoryRenderer
           story={storyPreview}
-          className="h-full w-full !rounded-none bg-black"
+          className="h-full w-full !rounded-none bg-background"
           showInteractiveOverlays={false}
         />
         <canvas
@@ -799,7 +798,7 @@ export default function StatusComposer({
                     texts: current.texts.filter((item) => item.id !== text.id),
                   }))
                 }
-                className="absolute -right-3 -top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100"
+                className="absolute -right-3 -top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-background/85 text-foreground opacity-0 transition-opacity group-hover:opacity-100"
                 aria-label="Remove text"
               >
                 <X className="h-3 w-3" />
@@ -852,7 +851,7 @@ export default function StatusComposer({
                     stickers: current.stickers.filter((item) => item.id !== sticker.id),
                   }))
                 }
-                className="absolute -right-2 -top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100"
+                className="absolute -right-2 -top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-background/85 text-foreground opacity-0 transition-opacity group-hover:opacity-100"
                 aria-label="Remove sticker"
               >
                 <X className="h-3 w-3" />
@@ -873,18 +872,18 @@ export default function StatusComposer({
             <button
               type="button"
               onClick={onDiscard}
-              className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/42 text-white backdrop-blur-md transition hover:bg-black/62"
+              className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-background/85 text-foreground transition hover:bg-background/85"
               aria-label="Close story studio"
             >
               <X className="h-5 w-5" />
             </button>
-            <div className="pointer-events-auto max-w-[50%] truncate rounded-full bg-black/36 px-3 py-1 text-xs font-medium text-white/82 backdrop-blur-md">
+            <div className="pointer-events-auto max-w-[50%] truncate rounded-full bg-background/85 px-3 py-1 text-xs font-medium text-foreground">
               {mediaFileName || "Story"}
             </div>
             <button
               type="button"
               onClick={() => galleryInputRef.current?.click()}
-              className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/42 text-white backdrop-blur-md transition hover:bg-black/62"
+              className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-background/85 text-foreground transition hover:bg-background/85"
               aria-label="Replace media"
               title="Replace"
             >
@@ -912,7 +911,7 @@ export default function StatusComposer({
                     }
                     setActiveMode(tool.mode);
                   }}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/44 text-white shadow-[0_12px_28px_rgba(0,0,0,0.24)] backdrop-blur-md transition hover:scale-105 hover:bg-black/62"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/85 text-foreground shadow-[0_12px_28px_rgba(0,0,0,0.24)] transition hover:scale-105 hover:bg-background/85"
                   aria-label={tool.label}
                   title={tool.label}
                 >
@@ -924,7 +923,7 @@ export default function StatusComposer({
               <button
                 type="button"
                 onClick={() => setLayout((current) => ({ ...current, videoMuted: !current.videoMuted }))}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/44 text-white shadow-[0_12px_28px_rgba(0,0,0,0.24)] backdrop-blur-md transition hover:scale-105 hover:bg-black/62"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/85 text-foreground shadow-[0_12px_28px_rgba(0,0,0,0.24)] transition hover:scale-105 hover:bg-background/85"
                 aria-label={layout.videoMuted ? "Unmute video" : "Mute video"}
                 title={layout.videoMuted ? "Unmute" : "Mute"}
               >
@@ -935,7 +934,7 @@ export default function StatusComposer({
 
           <div className="absolute inset-x-0 bottom-0 z-40 bg-gradient-to-t from-black/82 via-black/48 to-transparent p-4 pt-24 safe-bottom">
             {layout.music ? (
-              <div className="mx-auto mb-3 flex max-w-[18rem] items-center justify-between rounded-full bg-black/54 px-3 py-2 text-white shadow-[0_12px_30px_rgba(0,0,0,0.24)] backdrop-blur-md">
+              <div className="mx-auto mb-3 flex max-w-[18rem] items-center justify-between rounded-full bg-background/85 px-3 py-2 text-foreground shadow-[0_12px_30px_rgba(0,0,0,0.24)]">
                 <div className="flex min-w-0 items-center gap-2">
                   <Music2 className="h-4 w-4 shrink-0 text-[var(--app-cyan)]" />
                   <span className="truncate text-xs font-semibold">{layout.music.title}</span>
@@ -943,7 +942,7 @@ export default function StatusComposer({
                 <button
                   type="button"
                   onClick={() => setLayout((current) => ({ ...current, music: null }))}
-                  className="ml-3 text-white/70 transition hover:text-white"
+                  className="ml-3 text-foreground transition hover:text-white"
                   aria-label="Remove music"
                 >
                   <X className="h-4 w-4" />
@@ -953,9 +952,9 @@ export default function StatusComposer({
 
             {isUploadingMedia ? (
               <div className="mx-auto mb-3 w-full max-w-xs">
-                <div className="h-1.5 overflow-hidden rounded-full bg-white/20">
+                <div className="h-1.5 overflow-hidden rounded-full bg-surface">
                   <div
-                    className="h-full rounded-full bg-[var(--app-cyan)] transition-all"
+                    className="h-full rounded-full bg-[var(--app-cyan)] transition-[transform,opacity]"
                     style={{ width: `${Math.max(6, Math.min(100, uploadProgress))}%` }}
                   />
                 </div>
@@ -966,7 +965,7 @@ export default function StatusComposer({
               <button
                 type="button"
                 onClick={() => setActiveMode("audience")}
-                className="h-12 shrink-0 rounded-full bg-white/12 px-3 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/18"
+                className="h-12 shrink-0 rounded-full bg-surface px-3 text-xs font-semibold text-foreground transition hover:bg-surface"
               >
                 {audienceMode === "contacts" ? "Contacts" : audienceMode === "selected" ? "Only" : "Except"}
               </button>
@@ -975,7 +974,7 @@ export default function StatusComposer({
                 onChange={(event) => onCaptionChange(event.target.value)}
                 placeholder="Caption"
                 rows={1}
-                className="max-h-24 min-h-12 flex-1 resize-none rounded-[1.25rem] border border-white/12 bg-white/12 px-4 py-3 text-sm text-white outline-none backdrop-blur-md placeholder:text-white/58"
+                className="max-h-24 min-h-12 flex-1 resize-none rounded-[1.25rem] border border-border bg-surface px-4 py-3 text-sm text-foreground outline-none placeholder:text-foreground"
                 onInput={(event) => {
                   const target = event.target as HTMLTextAreaElement;
                   target.style.height = "auto";
@@ -986,7 +985,7 @@ export default function StatusComposer({
                 type="button"
                 onClick={() => onPublish(layout)}
                 disabled={publishDisabled}
-                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--app-cyan)] text-white shadow-[0_14px_30px_rgba(6,182,212,0.24)] transition active:scale-95 disabled:opacity-50"
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--app-cyan)] text-primary-foreground shadow-[0_14px_30px_rgba(6,182,212,0.24)] transition active:scale-95 disabled:opacity-50"
                 aria-label="Publish story"
               >
                 <Send className="ml-0.5 h-5 w-5" />
@@ -1009,7 +1008,7 @@ export default function StatusComposer({
                       : { ...current, strokes: current.strokes.slice(0, -1) }
                   )
                 }
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/46 text-white backdrop-blur-md"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-background/85 text-foreground"
                 aria-label={isErasing ? "Undo erase" : "Undo stroke"}
                 title={isErasing ? "Undo erase" : "Undo stroke"}
               >
@@ -1022,8 +1021,8 @@ export default function StatusComposer({
                   setIsErasing(false);
                 }}
                 className={cn(
-                  "inline-flex h-10 w-10 items-center justify-center rounded-full backdrop-blur-md transition",
-                  !isErasing ? "bg-white text-black" : "bg-black/46 text-white"
+                  "inline-flex h-10 w-10 items-center justify-center rounded-full transition",
+                  !isErasing ? "bg-surface text-black" : "bg-background/85 text-foreground"
                 )}
                 aria-label="Use pen"
                 title="Pen"
@@ -1038,8 +1037,8 @@ export default function StatusComposer({
                   setIsErasing(nextIsErasing);
                 }}
                 className={cn(
-                  "inline-flex h-10 w-10 items-center justify-center rounded-full backdrop-blur-md transition",
-                  isErasing ? "bg-white text-black" : "bg-black/46 text-white"
+                  "inline-flex h-10 w-10 items-center justify-center rounded-full transition",
+                  isErasing ? "bg-surface text-black" : "bg-background/85 text-foreground"
                 )}
                 aria-label={isErasing ? "Disable eraser" : "Enable eraser"}
                 title={isErasing ? "Disable eraser" : "Eraser"}
@@ -1050,7 +1049,7 @@ export default function StatusComposer({
             <button
               type="button"
               onClick={closePanel}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-black shadow-[0_12px_30px_rgba(0,0,0,0.18)]"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-sm font-bold text-black shadow-[0_12px_30px_rgba(0,0,0,0.18)]"
             >
               <Check className="h-4 w-4" />
               Done
@@ -1074,7 +1073,7 @@ export default function StatusComposer({
                   onClick={() => setSelectedOverlayColor(color)}
                   className={cn(
                     "h-9 w-9 shrink-0 rounded-full border-[3px] shadow-sm transition-transform",
-                    selectedOverlayColor === color ? "scale-110 border-white" : "border-transparent"
+                    selectedOverlayColor === color ? "scale-110 border-border" : "border-transparent"
                   )}
                   style={{ backgroundColor: color }}
                   aria-label="Brush color"
@@ -1086,12 +1085,12 @@ export default function StatusComposer({
       ) : null}
 
       {activeMode === "text" ? (
-        <div className="absolute inset-0 z-50 flex flex-col bg-black/70 text-white backdrop-blur-md">
+        <div className="absolute inset-0 z-50 flex flex-col bg-background/85 text-foreground">
           <div className="flex items-center justify-between gap-3 p-4 safe-top">
             <button
               type="button"
               onClick={() => setFontIndex((current) => (current + 1) % FONT_STYLES.length)}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-white/12 px-4 text-sm font-semibold backdrop-blur-md"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-sm font-semibold"
             >
               <AlignCenter className="h-4 w-4" />
               {FONT_STYLES[fontIndex]}
@@ -1099,7 +1098,7 @@ export default function StatusComposer({
             <button
               type="button"
               onClick={addTextOverlay}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-black"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-sm font-bold text-black"
             >
               <Check className="h-4 w-4" />
               Done
@@ -1114,7 +1113,7 @@ export default function StatusComposer({
               placeholder="Type"
               rows={4}
               className={cn(
-                "w-full resize-none bg-transparent text-center text-4xl font-semibold leading-tight outline-none placeholder:text-white/36",
+                "w-full resize-none bg-transparent text-center text-4xl font-semibold leading-tight outline-none placeholder:text-foreground",
                 FONT_STYLES[fontIndex] === "classic" && "font-serif",
                 FONT_STYLES[fontIndex] === "modern" && "font-display uppercase",
                 FONT_STYLES[fontIndex] === "neon" && "font-display drop-shadow-[0_0_16px_rgba(255,255,255,0.8)]",
@@ -1139,7 +1138,7 @@ export default function StatusComposer({
                   onClick={() => setSelectedOverlayBackground(background)}
                   className={cn(
                     "h-9 w-9 rounded-full border-[3px] shadow-sm transition-transform",
-                    selectedOverlayBackground === background ? "scale-110 border-white" : "border-white/16"
+                    selectedOverlayBackground === background ? "scale-110 border-border" : "border-border"
                   )}
                   style={{
                     background:
@@ -1159,7 +1158,7 @@ export default function StatusComposer({
                   onClick={() => setSelectedOverlayColor(color)}
                   className={cn(
                     "h-9 w-9 shrink-0 rounded-full border-[3px] shadow-sm transition-transform",
-                    selectedOverlayColor === color ? "scale-110 border-white" : "border-transparent"
+                    selectedOverlayColor === color ? "scale-110 border-border" : "border-transparent"
                   )}
                   style={{ backgroundColor: color }}
                   aria-label="Text color"
@@ -1171,15 +1170,15 @@ export default function StatusComposer({
       ) : null}
 
       {activeMode === "stickers" || activeMode === "filters" || activeMode === "music" || activeMode === "audience" ? (
-        <div className="absolute inset-x-0 bottom-0 z-50 max-h-[72vh] overflow-hidden border-t border-white/12 bg-black/86 p-4 text-white shadow-2xl backdrop-blur-2xl safe-bottom">
+        <div className="absolute inset-x-0 bottom-0 z-50 max-h-[72vh] overflow-hidden border-t border-border bg-background/85 p-4 text-foreground shadow-2xl safe-bottom">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <span className="text-sm font-semibold uppercase tracking-[0.18em] text-white/64">
+            <span className="text-sm font-semibold uppercase tracking-[0.18em] text-foreground">
               {activeMode === "music" && editingTrack ? "Trim" : activeMode}
             </span>
             <button
               type="button"
               onClick={closePanel}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-white/80 transition hover:text-white"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface text-foreground transition hover:text-foreground"
               aria-label="Close panel"
             >
               <X className="h-4 w-4" />
@@ -1202,7 +1201,7 @@ export default function StatusComposer({
                     }));
                     closePanel();
                   }}
-                  className="flex h-16 items-center justify-center rounded-full bg-white/8 text-4xl transition hover:scale-105 hover:bg-white/14"
+                  className="flex h-16 items-center justify-center rounded-full bg-surface text-4xl transition hover:scale-105 hover:bg-surface"
                 >
                   {option.emoji}
                 </button>
@@ -1217,16 +1216,16 @@ export default function StatusComposer({
                   key={filter.id}
                   type="button"
                   onClick={() => setLayout((current) => ({ ...current, filter: filter.id }))}
-                  className={cn("shrink-0 text-center text-xs font-semibold transition", layout.filter === filter.id ? "text-white" : "text-white/58")}
+                  className={cn("shrink-0 text-center text-xs font-semibold transition", layout.filter === filter.id ? "text-white" : "text-foreground")}
                 >
                   <div
                     className={cn(
-                      "relative mb-2 h-20 w-16 overflow-hidden border-2 bg-white/10",
-                      layout.filter === filter.id ? "border-white" : "border-white/12"
+                      "relative mb-2 h-20 w-16 overflow-hidden border-2 bg-surface",
+                      layout.filter === filter.id ? "border-border" : "border-border"
                     )}
                   >
                     {mediaType === "image" ? (
-                      <img src={mediaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                      <img src={mediaUrl} alt="" className="absolute inset-0 h-full w-full object-cover"  loading="lazy" decoding="async"/>
                     ) : (
                       <video src={mediaUrl} className="absolute inset-0 h-full w-full object-cover" muted />
                     )}
@@ -1241,18 +1240,18 @@ export default function StatusComposer({
           {activeMode === "music" && !editingTrack ? (
             <>
               <div className="relative mb-3">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground" />
                 <input
                   type="text"
                   value={musicQuery}
                   onChange={(event) => setMusicQuery(event.target.value)}
                   placeholder="Search music"
-                  className="h-11 w-full rounded-full border border-white/12 bg-white/10 pl-10 pr-4 text-sm text-white outline-none placeholder:text-white/48"
+                  className="h-11 w-full rounded-full border border-border bg-surface pl-10 pr-4 text-sm text-foreground outline-none placeholder:text-foreground"
                 />
               </div>
               {isSearchingMusic ? (
                 <div className="flex items-center justify-center py-8">
-                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/18 border-t-[var(--app-cyan)]" />
+                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-[var(--app-cyan)]" />
                 </div>
               ) : (
                 <div className="no-scrollbar max-h-[42vh] space-y-2 overflow-y-auto pb-2">
@@ -1261,12 +1260,12 @@ export default function StatusComposer({
                       key={track.id}
                       type="button"
                       onClick={() => setEditingTrack(track)}
-                      className="flex w-full items-center gap-3 rounded-[1.1rem] bg-white/8 p-2 text-left transition hover:bg-white/14"
+                      className="flex w-full items-center gap-3 rounded-[1.1rem] bg-surface p-2 text-left transition hover:bg-surface"
                     >
-                      <img src={track.thumbnailUrl} alt="" className="h-12 w-12 rounded-xl object-cover" />
+                      <img src={track.thumbnailUrl} alt="" className="h-12 w-12 rounded-xl object-cover"  loading="lazy" decoding="async"/>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold">{track.title}</span>
-                        <span className="block truncate text-xs text-white/56">{track.artist}</span>
+                        <span className="block truncate text-xs text-foreground">{track.artist}</span>
                       </span>
                       <Music2 className="h-4 w-4 text-[var(--app-cyan)]" />
                     </button>
@@ -1278,15 +1277,15 @@ export default function StatusComposer({
 
           {activeMode === "music" && editingTrack ? (
             <div className="space-y-4 pb-2">
-              <div className="flex items-center gap-3 rounded-[1.2rem] bg-white/8 p-3">
-                <img src={editingTrack.thumbnailUrl} alt="" className="h-14 w-14 rounded-xl object-cover" />
+              <div className="flex items-center gap-3 rounded-[1.2rem] bg-surface p-3">
+                <img src={editingTrack.thumbnailUrl} alt="" className="h-14 w-14 rounded-xl object-cover"  loading="lazy" decoding="async"/>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold">{editingTrack.title}</p>
-                  <p className="truncate text-xs text-white/56">{editingTrack.artist}</p>
+                  <p className="truncate text-xs text-foreground">{editingTrack.artist}</p>
                 </div>
               </div>
               <div>
-                <div className="mb-2 flex items-center justify-between text-xs text-white/60">
+                <div className="mb-2 flex items-center justify-between text-xs text-foreground">
                   <span>15 sec</span>
                   <span>
                     {Math.floor(editingTrack.startSeconds / 60)}:
@@ -1310,7 +1309,7 @@ export default function StatusComposer({
                 <button
                   type="button"
                   onClick={() => setEditingTrack(null)}
-                  className="h-11 flex-1 rounded-full bg-white/10 text-sm font-semibold text-white transition hover:bg-white/16"
+                  className="h-11 flex-1 rounded-full bg-surface text-sm font-semibold text-foreground transition hover:bg-surface"
                 >
                   Back
                 </button>
@@ -1320,7 +1319,7 @@ export default function StatusComposer({
                     setLayout((current) => ({ ...current, music: editingTrack }));
                     closePanel();
                   }}
-                  className="h-11 flex-1 rounded-full bg-[var(--app-cyan)] text-sm font-bold text-white"
+                  className="h-11 flex-1 rounded-full bg-[var(--app-cyan)] text-sm font-bold text-primary-foreground"
                 >
                   Use
                 </button>
@@ -1342,7 +1341,7 @@ export default function StatusComposer({
                     onClick={() => onAudienceModeChange(item.id as "contacts" | "selected" | "excluded")}
                     className={cn(
                       "h-10 rounded-full text-xs font-semibold transition",
-                      audienceMode === item.id ? "bg-white text-black" : "bg-white/10 text-white/68 hover:bg-white/16"
+                      audienceMode === item.id ? "bg-surface text-black" : "bg-surface text-foreground hover:bg-surface"
                     )}
                   >
                     {item.label}
@@ -1352,7 +1351,7 @@ export default function StatusComposer({
               {audienceMode !== "contacts" ? (
                 <div className="no-scrollbar max-h-[34vh] overflow-y-auto">
                   {audienceCandidates.length === 0 ? (
-                    <p className="rounded-[1rem] bg-white/8 px-3 py-3 text-sm text-white/58">No friends yet.</p>
+                    <p className="rounded-[1rem] bg-surface px-3 py-3 text-sm text-foreground">No friends yet.</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {audienceCandidates.slice(0, 32).map((candidate) => (
@@ -1364,7 +1363,7 @@ export default function StatusComposer({
                             "rounded-full border px-3 py-2 text-xs font-medium transition",
                             audienceUserIds.includes(candidate.id)
                               ? "border-[var(--app-cyan)] bg-[var(--app-cyan)]/18 text-[var(--app-cyan)]"
-                              : "border-white/10 bg-white/8 text-white/68"
+                              : "border-border bg-surface text-foreground"
                           )}
                         >
                           {candidate.displayName || candidate.username || "Friend"}

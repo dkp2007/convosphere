@@ -1,288 +1,43 @@
-import { memo, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import {
-  Circle,
-  Dices,
-  Maximize2,
-  Minimize2,
-  Minus,
-  Play,
-  RotateCcw,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { lazy, memo, Suspense, useEffect, useMemo, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Circle, Maximize2, Minimize2, Pencil, RotateCcw, Trash2, X } from "lucide-react";
 import type { ConvoCadeGameId } from "../../lib/appTypes";
-import type { ConvoCadePlayMode } from "./ConvoCadeDetail";
 import { cn } from "../../utils/cn";
-import "./GamePlayground.module.css";
+import { useGameFeedback, type GameFeedback } from "./feedback";
+import GameShell from "./shared/GameShell";
 
-type Props = {
-  gameId: ConvoCadeGameId;
-  onMinimize: () => void;
-  onClose: () => void;
-  shellStyle?: CSSProperties;
-  themeMode?: "light" | "dark";
-  playMode?: ConvoCadePlayMode;
-};
-
+type Props = { gameId: ConvoCadeGameId; onMinimize: () => void; onClose: () => void; shellStyle?: CSSProperties; themeMode?: "light" | "dark"; playMode?: "computer" | "local" | "online"; playerCount?: number };
 type Cell = "X" | "O" | null;
 type Winner = "X" | "O" | "draw" | null;
+const WIN_LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]] as const;
+const GAME_META: Record<ConvoCadeGameId, { title: string; subtitle: string }> = { tictactoe: { title: "Tic-Tac-Toe", subtitle: "Chalk on slate" }, connect4: { title: "Four in a Row", subtitle: "Drop four in a row" }, wordclash: { title: "Word Clash", subtitle: "Chunky letter tiles" }, chess: { title: "Chess", subtitle: "Classic wooden board" }, ludo: { title: "Ludo", subtitle: "Race your tokens home" }, snakes: { title: "Snakes & Ladders", subtitle: "Climb up, slide down" }, drawguess: { title: "Draw & Guess", subtitle: "Paper sketchbook" }, uno: { title: "Colour Clash", subtitle: "Shed your hand first" }, colourclash: { title: "Colour Clash", subtitle: "Shed your hand first" }, truthordare: { title: "Truth or Dare", subtitle: "Friendly prompt cards" }, dotsboxes: { title: "Dots & Boxes", subtitle: "Claim the little squares" }, memorymatch: { title: "Memory Match", subtitle: "Flip, remember, pair" } };
+const LudoGame = lazy(() => import("./games/LudoGame"));
 
-const WIN_LINES = [
-  [0, 1, 2],
-  [3, 4, 5],
-  [6, 7, 8],
-  [0, 3, 6],
-  [1, 4, 7],
-  [2, 5, 8],
-  [0, 4, 8],
-  [2, 4, 6],
-] as const;
+function getWinner(board: Cell[]): Winner { for (const [a, b, c] of WIN_LINES) if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a]; return board.every(Boolean) ? "draw" : null; }
+function availableMoves(board: Cell[]) { return board.reduce<number[]>((list, cell, index) => cell ? list : [...list, index], []); }
+function minimax(board: Cell[], max: boolean): number { const winner = getWinner(board); if (winner === "O") return 10; if (winner === "X") return -10; if (winner === "draw") return 0; return availableMoves(board).reduce((best, move) => { board[move] = max ? "O" : "X"; const score = minimax(board, !max); board[move] = null; return max ? Math.max(best, score) : Math.min(best, score); }, max ? -Infinity : Infinity); }
+function computerMove(board: Cell[]) { return availableMoves(board).reduce((bestMove, move) => { board[move] = "O"; const score = minimax(board, false); board[move] = null; return score > bestMove.score ? { move, score } : bestMove; }, { move: availableMoves(board)[0] ?? -1, score: -Infinity }).move; }
+function modeLabel(mode: Props["playMode"]) { return mode === "computer" ? "Computer" : mode === "online" ? "Online" : "Two players"; }
 
-const GAME_META: Record<ConvoCadeGameId, { title: string; subtitle: string; accent: string }> = {
-  tictactoe: { title: "Tic-Tac-Toe", subtitle: "Three in a row", accent: "#29c5d8" },
-  connect4: { title: "Connect 4", subtitle: "Drop four in a row", accent: "#f59e0b" },
-  wordclash: { title: "Word Clash", subtitle: "Find the hidden word", accent: "#8b5cf6" },
-  chess: { title: "Chess", subtitle: "Make your move", accent: "#10b981" },
-  ludo: { title: "Ludo", subtitle: "Race your tokens home", accent: "#ef4444" },
-  snakes: { title: "Snakes & Ladders", subtitle: "Climb up, slide down", accent: "#22c55e" },
-  drawguess: { title: "Draw Guess", subtitle: "Sketch and guess", accent: "#ec4899" },
-  uno: { title: "UNO", subtitle: "Match the color or number", accent: "#3b82f6" },
-};
-
-function getWinner(board: Cell[]): Winner {
-  for (const [a, b, c] of WIN_LINES) {
-    if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a];
-  }
-  return board.every(Boolean) ? "draw" : null;
+function TicTacToeGame({ playMode, feedback }: { playMode: Props["playMode"]; feedback: GameFeedback }) {
+  const [board, setBoard] = useState<Cell[]>(() => Array<Cell>(9).fill(null)); const [turn, setTurn] = useState<Cell>("X"); const [winner, setWinner] = useState<Winner>(null); const [thinking, setThinking] = useState(false); const [lastMove, setLastMove] = useState<number | null>(null); const isComputerTurn = playMode === "computer" && turn === "O" && !winner;
+  useEffect(() => { if (!isComputerTurn) return; setThinking(true); const timer = window.setTimeout(() => { const next = [...board]; const index = computerMove(next); if (index < 0) return; next[index] = "O"; const nextWinner = getWinner(next); setBoard(next); setLastMove(index); setWinner(nextWinner); setTurn(nextWinner ? null : "X"); setThinking(false); feedback.playMove(); }, 360); return () => window.clearTimeout(timer); }, [board, feedback, isComputerTurn]);
+  const play = (index: number) => { if (board[index] || winner || thinking || isComputerTurn) return; const next = [...board]; next[index] = turn; const nextWinner = getWinner(next); setBoard(next); setLastMove(index); setWinner(nextWinner); setTurn(nextWinner ? null : turn === "X" ? "O" : "X"); if (nextWinner) feedback.playWin(); else feedback.playMove(); };
+  const status = winner === "draw" ? "Round draw" : winner === "X" ? (playMode === "computer" ? "You win" : "X wins") : winner === "O" ? (playMode === "computer" ? "Computer wins" : "O wins") : thinking ? "Computer is thinking…" : playMode === "computer" ? (turn === "X" ? "Your turn" : "Computer's turn") : `${turn}'s turn`;
+  return <div className="w-full max-w-[560px]"><div className="mb-3 flex items-center justify-between px-1"><span className="text-xs font-bold uppercase tracking-[.16em] text-[var(--cc-table-muted)]">{modeLabel(playMode)}</span><span className="cc-display text-sm font-bold">{status}</span></div><div className="cc-slate-board grid aspect-square grid-cols-3 grid-rows-3 rounded-[24px] border-[10px] p-2 sm:border-[14px] sm:p-3">{board.map((cell, index) => <button key={index} type="button" onClick={() => play(index)} disabled={Boolean(cell) || Boolean(winner) || thinking || isComputerTurn} aria-label={`Cell ${index + 1}${cell ? `, ${cell}` : ""}`} className={cn("grid min-h-0 place-items-center border-[#FBFCF8]/35 transition-transform active:scale-95", index % 3 !== 2 && "border-r-2", index < 6 && "border-b-2", lastMove === index && "bg-[#FBFCF8]/10")}>{cell === "X" ? <span className="cc-display text-[clamp(3rem,14vw,7rem)] font-black leading-none text-[#FBFCF8]">X</span> : cell === "O" ? <Circle className="h-[clamp(3rem,12vw,6.3rem)] w-[clamp(3rem,12vw,6.3rem)] stroke-[2.4] text-[#F2A900]" /> : null}</button>)}</div><p className="mt-4 text-center text-xs text-[var(--cc-table-muted)]">Chalk marks stay on the slate until the next round.</p></div>;
 }
 
-function availableMoves(board: Cell[]) {
-  return board.reduce<number[]>((moves, cell, index) => {
-    if (!cell) moves.push(index);
-    return moves;
-  }, []);
-}
+const CHESS_START = ["♜", "♞", "♝", "♛", "♚", "♝", "♞", "♜", "♟", "♟", "♟", "♟", "♟", "♟", "♟", "♟", ...Array(32).fill(""), "♙", "♙", "♙", "♙", "♙", "♙", "♙", "♙", "♖", "♘", "♗", "♕", "♔", "♗", "♘", "♖"];
+function ChessGame({ feedback }: { feedback: GameFeedback }) { const [board, setBoard] = useState(CHESS_START); const [selected, setSelected] = useState<number | null>(null); const [turn, setTurn] = useState<"White" | "Black">("White"); const select = (index: number) => { if (selected === null) { if (board[index]) setSelected(index); return; } if (selected === index) { setSelected(null); return; } if (board[index] && index < 32 === selected < 32) { setSelected(index); return; } const next = [...board]; next[index] = next[selected]; next[selected] = ""; setBoard(next); setSelected(null); setTurn(turn === "White" ? "Black" : "White"); feedback.playMove(); }; return <div className="w-full max-w-[620px]"><div className="mb-3 flex items-center justify-between px-1"><span className="text-xs font-bold uppercase tracking-[.16em] text-[var(--cc-table-muted)]">Tap a piece, then a square</span><span className="cc-display text-sm font-bold">{turn} to move</span></div><div className="cc-wood-frame aspect-square rounded-[18px] p-2 sm:p-3"><div className="grid h-full w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-sm">{board.map((piece, index) => { const row = Math.floor(index / 8); const col = index % 8; const dark = (row + col) % 2 === 1; const lightPiece = index >= 32; return <button key={index} type="button" onClick={() => select(index)} aria-label={`${piece || "Empty"} square ${index + 1}`} className={cn("relative grid place-items-center text-[clamp(1.65rem,7vw,4.2rem)] leading-none transition-transform active:scale-90", dark ? "cc-wood-dark" : "cc-wood-light", selected === index && "z-10 ring-4 ring-inset ring-[#F2A900]", piece && (lightPiece ? "text-[#FBFCF8] drop-shadow-[0_2px_1px_rgba(23,33,30,.9)]" : "text-[#17211E] drop-shadow-[0_1px_0_rgba(251,252,248,.45)]"))}>{piece}</button>; })}</div></div><p className="mt-4 text-center text-xs text-[var(--cc-table-muted)]">A friendly local board preview — legal move validation stays with the game service.</p></div>; }
 
-function minimax(board: Cell[], maximizing: boolean): number {
-  const winner = getWinner(board);
-  if (winner === "O") return 10;
-  if (winner === "X") return -10;
-  if (winner === "draw") return 0;
+const WORD_ROWS = ["CRANE", "SLATE", "BOARD", "", "", ""];
+function WordClashGame({ feedback }: { feedback: GameFeedback }) { const [guess, setGuess] = useState(""); const [rows, setRows] = useState(WORD_ROWS); const [active, setActive] = useState(3); const submit = () => { if (guess.length !== 5 || active > 5) return; const next = [...rows]; next[active] = guess.toUpperCase(); setRows(next); setGuess(""); setActive(active + 1); feedback.playMove(); }; const colorFor = (letter: string, row: number) => row === 0 ? "cc-letter-tile-exact" : row === 1 ? (letter === "A" ? "cc-letter-tile-exact" : "cc-letter-tile-present") : row === 2 ? (letter === "B" ? "cc-letter-tile-exact" : "cc-letter-tile-absent") : ""; return <div className="w-full max-w-[420px]"><div className="mb-3 flex items-center justify-between px-1"><span className="text-xs font-bold uppercase tracking-[.16em] text-[var(--cc-table-muted)]">{active < 6 ? `${6 - active} guesses left` : "Round complete"}</span><span className="cc-display text-sm font-bold">Find the word</span></div><div className="grid gap-2">{rows.map((word, row) => <div key={row} className="grid grid-cols-5 gap-2">{Array.from({ length: 5 }, (_, col) => <div key={col} className={cn("cc-letter-tile grid aspect-square place-items-center rounded-lg text-[clamp(1.25rem,7vw,2.1rem)] font-extrabold", word[col] ? colorFor(word[col], row) : "")}>{word[col] || (row === active ? guess[col] || "" : "")}</div>)}</div>)}</div><div className="mt-5 flex gap-2"><input value={guess} onChange={(event) => setGuess(event.target.value.replace(/[^a-z]/gi, "").slice(0, 5))} onKeyDown={(event) => event.key === "Enter" && submit()} placeholder="Type a five-letter word" maxLength={5} className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-[var(--cc-table-border)] bg-[var(--cc-table-card)] px-3 text-sm font-bold uppercase text-[var(--cc-table-text)] placeholder:normal-case placeholder:font-medium" /><button type="button" onClick={submit} className="min-h-12 rounded-xl bg-[#163F35] px-4 text-sm font-extrabold text-[#FBFCF8]">Enter</button></div></div>; }
 
-  const moves = availableMoves(board);
-  if (maximizing) {
-    let best = -Infinity;
-    for (const move of moves) {
-      board[move] = "O";
-      best = Math.max(best, minimax(board, false));
-      board[move] = null;
-    }
-    return best;
-  }
+type Stroke = { points: string };
+function DrawGuessGame({ feedback }: { feedback: GameFeedback }) { const [strokes, setStrokes] = useState<Stroke[]>([]); const [drawing, setDrawing] = useState<string | null>(null); const point = (event: ReactPointerEvent<SVGSVGElement>) => { const rect = event.currentTarget.getBoundingClientRect(); return `${((event.clientX - rect.left) / rect.width) * 100},${((event.clientY - rect.top) / rect.height) * 100}`; }; const start = (event: ReactPointerEvent<SVGSVGElement>) => { event.currentTarget.setPointerCapture(event.pointerId); setDrawing(point(event)); }; const move = (event: ReactPointerEvent<SVGSVGElement>) => { if (drawing) setDrawing((value) => `${value} ${point(event)}`); }; const end = () => { if (!drawing) return; setStrokes((value) => [...value, { points: drawing }]); setDrawing(null); feedback.playMove(); }; return <div className="w-full max-w-[620px]"><div className="mb-3 flex items-center justify-between px-1"><span className="text-xs font-bold uppercase tracking-[.16em] text-[var(--cc-table-muted)]">Your secret prompt</span><span className="cc-display text-sm font-bold text-[#E5533D]">0:42</span></div><div className="cc-sketchbook relative aspect-[4/3] overflow-hidden rounded-[18px]"><div className="absolute left-3 top-3 z-10 rounded-lg bg-[#F2A900] px-2.5 py-1 text-xs font-extrabold text-[#17211E]">kite</div><svg viewBox="0 0 100 100" className="h-full w-full touch-none" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>{strokes.map((stroke, index) => <polyline key={index} points={stroke.points} fill="none" stroke="#163F35" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />)}{drawing ? <polyline points={drawing} fill="none" stroke="#E5533D" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /> : null}</svg></div><div className="mt-4 flex items-center justify-center gap-2"><button type="button" onClick={() => setStrokes([])} className="inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-[var(--cc-table-border)] bg-[var(--cc-table-card)] px-3 text-xs font-bold"><Trash2 className="h-4 w-4" />Clear</button><span className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--cc-table-card)] px-3 text-xs font-bold text-[var(--cc-table-muted)]"><Pencil className="h-4 w-4 text-[#E5533D]" />Draw with your finger</span></div></div>; }
 
-  let best = Infinity;
-  for (const move of moves) {
-    board[move] = "X";
-    best = Math.min(best, minimax(board, true));
-    board[move] = null;
-  }
-  return best;
-}
+function OtherGame({ gameId, feedback, playMode, playerCount }: { gameId: ConvoCadeGameId; feedback: GameFeedback; playMode: NonNullable<Props["playMode"]>; playerCount: number }) { return gameId === "chess" ? <ChessGame feedback={feedback} /> : gameId === "wordclash" ? <WordClashGame feedback={feedback} /> : gameId === "drawguess" ? <DrawGuessGame feedback={feedback} /> : gameId === "ludo" ? <Suspense fallback={<div className="grid min-h-64 place-items-center text-sm text-[var(--cc-table-muted)]">Setting the table…</div>}><LudoGame feedback={feedback} playMode={playMode} playerCount={playerCount} /></Suspense> : <div className="text-center text-sm text-[var(--cc-table-muted)]">This table is coming soon.</div>; }
+function WindowButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) { return <button type="button" aria-label={label} title={label} onClick={onClick} className="grid h-9 w-9 place-items-center rounded-lg text-[var(--cc-table-muted)] transition-[transform,opacity] hover:bg-[var(--cc-table-raised)] hover:text-[var(--cc-table-text)] active:scale-95">{children}</button>; }
 
-function chooseComputerMove(board: Cell[]) {
-  const moves = availableMoves(board);
-  if (!moves.length) return -1;
-  let bestScore = -Infinity;
-  let bestMove = moves[0];
-  for (const move of moves) {
-    board[move] = "O";
-    const score = minimax(board, false);
-    board[move] = null;
-    if (score > bestScore) {
-      bestScore = score;
-      bestMove = move;
-    }
-  }
-  return bestMove;
-}
-
-function WindowButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className="grid h-8 w-8 place-items-center text-app-muted transition hover:bg-app-soft hover:text-app active:scale-95"
-    >
-      {children}
-    </button>
-  );
-}
-
-function TicTacToeGame({ playMode, onReset }: { playMode: ConvoCadePlayMode; onReset: () => void }) {
-  const [board, setBoard] = useState<Cell[]>(() => Array<Cell>(9).fill(null));
-  const [turn, setTurn] = useState<Cell>("X");
-  const [winner, setWinner] = useState<Winner>(null);
-  const [thinking, setThinking] = useState(false);
-  const [lastMove, setLastMove] = useState<number | null>(null);
-
-  const isComputerTurn = playMode === "computer" && turn === "O" && !winner;
-
-  useEffect(() => {
-    if (!isComputerTurn) return;
-    setThinking(true);
-    const timer = window.setTimeout(() => {
-      const next = [...board];
-      const move = chooseComputerMove(next);
-      if (move < 0) {
-        setThinking(false);
-        return;
-      }
-      next[move] = "O";
-      const nextWinner = getWinner(next);
-      setBoard(next);
-      setLastMove(move);
-      setWinner(nextWinner);
-      setTurn(nextWinner ? null : "X");
-      setThinking(false);
-    }, 360);
-    return () => window.clearTimeout(timer);
-  }, [board, isComputerTurn]);
-
-  useEffect(() => {
-    setBoard(Array<Cell>(9).fill(null));
-    setTurn("X");
-    setWinner(null);
-    setThinking(false);
-    setLastMove(null);
-  }, [playMode]);
-
-  const reset = () => {
-    setBoard(Array<Cell>(9).fill(null));
-    setTurn("X");
-    setWinner(null);
-    setThinking(false);
-    setLastMove(null);
-    onReset();
-  };
-
-  const play = (index: number) => {
-    if (board[index] || winner || thinking || isComputerTurn) return;
-    const next = [...board];
-    next[index] = turn;
-    const nextWinner = getWinner(next);
-    setBoard(next);
-    setLastMove(index);
-    setWinner(nextWinner);
-    setTurn(nextWinner ? null : turn === "X" ? "O" : "X");
-  };
-
-  const status = winner === "draw"
-    ? "Round draw"
-    : winner === "X"
-      ? playMode === "computer" ? "You win" : "X wins"
-      : winner === "O"
-        ? playMode === "computer" ? "Computer wins" : "O wins"
-        : thinking
-          ? "Computer is thinking…"
-          : playMode === "computer"
-            ? turn === "X" ? "Your turn" : "Computer's turn"
-            : turn === "X" ? "X's turn" : "O's turn";
-
-  const modeLabel = playMode === "computer" ? "Computer" : playMode === "online" ? "Online" : "Two players";
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-auto px-4 py-6 sm:gap-7 sm:px-8 sm:py-10">
-      <div className="flex w-full max-w-[620px] items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-app-muted">{modeLabel}</p>
-          <p className="mt-1 text-lg font-semibold text-app">{status}</p>
-        </div>
-        <div className="flex items-center gap-2 text-xs text-app-muted">
-          <span className="grid h-7 w-7 place-items-center rounded-lg bg-cyan-500/10 font-black text-cyan-500">X</span>
-          <span className="text-app-muted">vs</span>
-          <span className="grid h-7 w-7 place-items-center rounded-lg bg-red-500/10 font-black text-red-500">O</span>
-        </div>
-      </div>
-
-      <div className="relative w-full max-w-[620px]">
-        <div className="grid aspect-square w-full grid-cols-3 gap-2 rounded-3xl bg-app-soft p-2 shadow-[0_18px_60px_rgba(37,99,235,0.12)] sm:gap-3 sm:p-3">
-          {board.map((cell, index) => (
-            <button
-              type="button"
-              key={index}
-              onClick={() => play(index)}
-              disabled={Boolean(cell) || Boolean(winner) || thinking || isComputerTurn}
-              aria-label={`Cell ${index + 1}${cell ? `, ${cell}` : ""}`}
-              className={cn(
-                "grid aspect-square min-h-0 place-items-center rounded-2xl bg-app transition duration-150 hover:bg-panel-soft active:scale-[0.98] disabled:cursor-default",
-                lastMove === index && "ring-2 ring-cyan-400/60 ring-offset-2 ring-offset-[var(--app-bg)]",
-                !cell && !winner && !thinking && !isComputerTurn && "cursor-pointer",
-              )}
-            >
-              {cell === "X" ? <span className="text-[clamp(3.5rem,12vw,7rem)] font-black leading-none text-cyan-500">X</span> : null}
-              {cell === "O" ? <Circle className="h-[clamp(3.1rem,10vw,6.5rem)] w-[clamp(3.1rem,10vw,6.5rem)] stroke-[2.4] text-red-500" /> : null}
-            </button>
-          ))}
-        </div>
-        {thinking ? <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-3xl bg-app/25 backdrop-blur-[1px]"><span className="rounded-full bg-panel px-4 py-2 text-sm font-medium text-app shadow-lg">Thinking…</span></div> : null}
-      </div>
-
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={reset} className="inline-flex h-10 items-center gap-2 rounded-xl bg-panel-soft px-4 text-sm font-medium text-app-muted transition hover:bg-app-soft hover:text-app active:scale-95">
-          <RotateCcw className="h-4 w-4" />
-          New round
-        </button>
-        <div className="hidden items-center gap-2 px-3 text-xs text-app-muted sm:flex"><Sparkles className="h-3.5 w-3.5 text-cyan-500" />Best move computer</div>
-      </div>
-    </div>
-  );
-}
-
-function OtherGame({ gameId, onReset }: { gameId: ConvoCadeGameId; onReset: () => void }) {
-  const meta = GAME_META[gameId];
-  return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-10 text-center">
-      <div className="grid h-20 w-20 place-items-center rounded-3xl bg-app-soft text-3xl" style={{ color: meta.accent }}><Dices className="h-10 w-10" /></div>
-      <p className="mt-5 text-xl font-semibold text-app">{meta.title}</p>
-      <p className="mt-1 text-sm text-app-muted">{meta.subtitle}</p>
-      <p className="mt-6 max-w-sm text-sm leading-6 text-app-muted">This game window is ready. Start a fresh round when you want to play.</p>
-      <button type="button" onClick={onReset} className="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-app px-4 text-sm font-semibold text-app-invert transition hover:opacity-90 active:scale-95"><Play className="h-4 w-4" />Start round</button>
-    </div>
-  );
-}
-
-function GamePlayground({ gameId, onMinimize, onClose, shellStyle, themeMode = "light", playMode = "computer" }: Props) {
-  const meta = useMemo(() => GAME_META[gameId], [gameId]);
-  const [maximized, setMaximized] = useState(true);
-  const [roundKey, setRoundKey] = useState(0);
-  const reset = () => setRoundKey((value) => value + 1);
-
-  return (
-    <div
-      className={cn(
-        "fixed z-[1000] flex min-h-0 flex-col overflow-hidden bg-[var(--app-bg)] text-app transition-[inset,width,height,border-radius] duration-200",
-        maximized ? "inset-0 h-[100dvh] w-screen" : "inset-4 h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] rounded-2xl border border-app shadow-2xl",
-      )}
-      data-convocade-theme={themeMode}
-      data-game-visual={gameId}
-      style={shellStyle}
-    >
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-app bg-panel px-3 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: meta.accent }} />
-          <span className="truncate text-sm font-semibold text-app">{meta.title}</span>
-        </div>
-        <div className="flex items-center">
-          <WindowButton label="Minimize game" onClick={onMinimize}><Minus className="h-4 w-4" /></WindowButton>
-          <WindowButton label={maximized ? "Restore game" : "Maximize game"} onClick={() => setMaximized((value) => !value)}>{maximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</WindowButton>
-          <WindowButton label="Close game" onClick={onClose}><X className="h-4 w-4" /></WindowButton>
-        </div>
-      </header>
-      {gameId === "tictactoe" ? <TicTacToeGame key={roundKey} playMode={playMode} onReset={reset} /> : <OtherGame key={roundKey} gameId={gameId} onReset={reset} />}
-    </div>
-  );
-}
+function GamePlayground({ gameId, onMinimize, onClose, shellStyle, themeMode = "light", playMode = "computer", playerCount = 2 }: Props) { const meta = useMemo(() => GAME_META[gameId], [gameId]); const feedback = useGameFeedback(); const [maximized, setMaximized] = useState(true); const [seconds, setSeconds] = useState(0); const [roundKey, setRoundKey] = useState(0); useEffect(() => { const timer = window.setInterval(() => setSeconds((value) => value + 1), 1000); return () => window.clearInterval(timer); }, []); const players = [{ id: "you", name: "You", badge: "Y" }, { id: "opponent", name: playMode === "computer" ? "Cade bot" : playMode === "online" ? "Opponent" : "Player 2", badge: playMode === "computer" ? "AI" : "2", isComputer: playMode === "computer" } ] as [{ id: string; name: string; badge: string; isComputer?: boolean }, { id: string; name: string; badge: string; isComputer?: boolean }]; const reset = () => { setRoundKey((value) => value + 1); feedback.playTap(); }; const shell = <GameShell title={meta.title} subtitle={meta.subtitle} players={players} activePlayerId="you" scores={[0, 0]} turnLabel={gameId === "ludo" ? `Player ${playerCount} table` : gameId === "chess" ? "White to move" : "Your turn"} timerSeconds={seconds} feedback={feedback} onBackToLobby={onClose} onMinimize={onMinimize} footer={<><button type="button" onClick={reset} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#163F35] px-3 text-xs font-bold text-[#FBFCF8]"><RotateCcw className="h-4 w-4" />New round</button><button type="button" onClick={onClose} className="inline-flex min-h-10 items-center gap-2 rounded-xl border-2 border-[var(--cc-table-border)] bg-[var(--cc-table-bg)] px-3 text-xs font-bold text-[var(--cc-table-text)]">Leave table</button></>}><div key={roundKey} className="w-full max-w-3xl">{gameId === "tictactoe" ? <TicTacToeGame playMode={playMode} feedback={feedback} /> : <OtherGame gameId={gameId} feedback={feedback} playMode={playMode} playerCount={playerCount} />}</div></GameShell>; return <div className={cn("fixed z-[1000] flex min-h-0 flex-col overflow-hidden transition-[transform,opacity] duration-200", maximized ? "inset-0 h-[100dvh] w-screen" : "inset-4 h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] rounded-2xl border border-[var(--cc-table-border)] shadow-2xl")} data-convocade-theme={themeMode} data-game-visual={gameId} style={shellStyle}><div className="absolute right-2 top-2 z-20 flex items-center gap-0.5 rounded-xl border border-[var(--cc-table-border)] bg-[var(--cc-table-card)]/90 p-0.5 backdrop-blur"><WindowButton label={maximized ? "Restore game" : "Maximize game"} onClick={() => setMaximized((value) => !value)}>{maximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</WindowButton><WindowButton label="Close game" onClick={onClose}><X className="h-4 w-4" /></WindowButton></div>{shell}</div>; }
 
 export default memo(GamePlayground);

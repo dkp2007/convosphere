@@ -111,7 +111,7 @@ export default function StoryRenderer({
   return (
     <div className={cn("relative aspect-[9/16] overflow-hidden bg-[var(--app-bg)]", className)}>
       {story.mediaType === "image" ? (
-        <img src={story.mediaUrl} alt={story.caption || "Story"} className="h-full w-full object-cover" />
+        <img src={story.mediaUrl} alt={story.caption || "Story"} className="h-full w-full object-cover"  loading="lazy" decoding="async"/>
       ) : (
         <video
           src={story.mediaUrl}
@@ -169,8 +169,8 @@ export default function StoryRenderer({
 
       {story.layout?.music ? (
         <>
-          <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-full bg-[var(--app-panel)]/95 p-1.5 pr-4 shadow-xl backdrop-blur-md scale-90 sm:scale-100">
-             <img src={story.layout.music.thumbnailUrl} className="h-10 w-10 rounded-full object-cover shadow-sm animate-[spin_6s_linear_infinite]" />
+          <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-full bg-[var(--app-panel)]/95 p-1.5 pr-4 shadow-xl scale-90 sm:scale-100">
+             <img src={story.layout.music.thumbnailUrl} className="h-10 w-10 rounded-full object-cover shadow-sm animate-[spin_6s_linear_infinite]"  loading="lazy" decoding="async"/>
              <div className="flex flex-col min-w-0 max-w-[140px]">
                 <p className="truncate text-sm font-bold text-[var(--app-text)] leading-tight">{story.layout.music.title}</p>
                 <p className="text-xs font-semibold text-[var(--app-text)]/60 truncate leading-tight">{story.layout.music.artist}</p>

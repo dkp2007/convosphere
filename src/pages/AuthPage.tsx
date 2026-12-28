@@ -9,6 +9,7 @@ import {
   Fingerprint,
   Mail,
   Loader2,
+  Monitor,
   Moon,
   QrCode,
   SunMedium,
@@ -30,6 +31,7 @@ import { captureAppException, getUserFacingErrorMessage } from "../lib/errorMoni
 import { cn } from "../utils/cn";
 import { getDeviceName, getOrCreateDeviceId } from "../utils/deviceIdentity";
 import { getClientSecurityContext } from "../utils/securityTelemetry";
+import { SoundManager } from "../utils/sounds";
 
 type QrLoginRequest = {
   requestId: Id<"qrLoginRequests">;
@@ -96,7 +98,7 @@ export default function AuthPage({ initialMode = "login" }: { initialMode?: "log
     signUp,
     pendingEnrollment,
   } = useAuthContext();
-  const { theme, toggleTheme } = useThemeContext();
+  const { theme, themePreference, setThemePreference } = useThemeContext();
   const createQrLoginRequest = useMutation<Record<string, unknown>, CreateQrLoginRequestResult>(api.qrLogin.createQrLoginRequest);
   const claimQrLogin = useMutation<Record<string, unknown>, ClaimQrLoginResult>(api.qrLogin.claimQrLogin);
   const [isLogin, setIsLogin] = useState(initialMode === "login");
@@ -118,6 +120,16 @@ export default function AuthPage({ initialMode = "login" }: { initialMode?: "log
   const [qrClock, setQrClock] = useState(Date.now());
   const latestQrRequestIdRef = useRef<string | null>(null);
   const isLightTheme = theme === "light";
+  const qrColors = useMemo(() => {
+    if (typeof document === "undefined") {
+      return { dark: isLightTheme ? "#17211E" : "#EEF4F0", light: isLightTheme ? "#FFFFFF" : "#172A24" };
+    }
+    const styles = getComputedStyle(document.documentElement);
+    return {
+      dark: styles.getPropertyValue("--text").trim() || (isLightTheme ? "#17211E" : "#EEF4F0"),
+      light: styles.getPropertyValue("--surface").trim() || (isLightTheme ? "#FFFFFF" : "#172A24"),
+    };
+  }, [isLightTheme]);
   const shouldShowQrLogin = isLogin && authMethod === "qr";
   const isQrLoginMode = isLogin && authMethod === "qr";
   const qrStatus = useQuery<QrLoginStatus>(
@@ -181,8 +193,8 @@ export default function AuthPage({ initialMode = "login" }: { initialMode?: "log
       margin: 2,
       errorCorrectionLevel: "H",
       color: {
-        dark: isLightTheme ? "#1e2730" : "#ffffff",
-        light: isLightTheme ? "#00000000" : "#162336",
+        dark: qrColors.dark,
+        light: qrColors.light,
       },
     }).then((imageUrl) => {
       if (!cancelled) setQrImageUrl(imageUrl);
@@ -190,7 +202,7 @@ export default function AuthPage({ initialMode = "login" }: { initialMode?: "log
     return () => {
       cancelled = true;
     };
-  }, [isLightTheme, qrRequest?.payload, shouldShowQrLogin]);
+  }, [qrColors.dark, qrColors.light, qrRequest?.payload, shouldShowQrLogin]);
 
   const refreshQrLogin = useCallback(async () => {
     if (!shouldShowQrLogin) return;
@@ -212,8 +224,8 @@ export default function AuthPage({ initialMode = "login" }: { initialMode?: "log
         margin: 2,
         errorCorrectionLevel: "H",
         color: {
-          dark: isLightTheme ? "#1e2730" : "#ffffff",
-          light: isLightTheme ? "#00000000" : "#162336",
+          dark: qrColors.dark,
+          light: qrColors.light,
         },
       });
       setQrRequest({
@@ -256,8 +268,8 @@ export default function AuthPage({ initialMode = "login" }: { initialMode?: "log
                 margin: 2,
                 errorCorrectionLevel: "H",
                 color: {
-                  dark: isLightTheme ? "#1e2730" : "#ffffff",
-                  light: isLightTheme ? "#00000000" : "#162336",
+                  dark: qrColors.dark,
+                  light: qrColors.light,
                 },
               });
               if (latestQrRequestIdRef.current !== requestId) return;
@@ -286,7 +298,7 @@ export default function AuthPage({ initialMode = "login" }: { initialMode?: "log
       setQrBackendReady(false);
       setIsCreatingQr(false);
     }
-  }, [createQrLoginRequest, isLightTheme, shouldShowQrLogin]);
+  }, [createQrLoginRequest, qrColors.dark, qrColors.light, shouldShowQrLogin]);
 
   useEffect(() => {
     if (!shouldShowQrLogin) return;
@@ -434,81 +446,72 @@ export default function AuthPage({ initialMode = "login" }: { initialMode?: "log
   if (pendingEnrollment) return <VerifiedEnrollmentPanel />;
 
   return (
-    <div className="convo-auth-page fade-slide-enter relative flex min-h-[100dvh] w-full items-center justify-center overflow-hidden bg-app px-4 py-5 text-app sm:px-6">
-      <div
-        className={cn(
-          "absolute inset-0",
-          isLightTheme
-            ? "bg-[radial-gradient(circle_at_20%_25%,rgba(223,86,56,0.08),transparent_45%),linear-gradient(135deg,#f5eddf_0%,#eee1ca_55%,#f5eddf_100%)]"
-            : "bg-[radial-gradient(circle_at_15%_20%,rgba(255,92,119,0.14),transparent_38%),radial-gradient(circle_at_85%_80%,rgba(56,189,248,0.12),transparent_40%),linear-gradient(135deg,#131e2e_0%,#0d1520_58%,#162336_100%)]"
-        )}
-      />
-      <div
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute inset-0 z-[2]",
-          isLightTheme
-            ? "bg-[linear-gradient(90deg,rgba(225,29,72,0.05),transparent_32%,rgba(8,145,178,0.04))]"
-            : "bg-[linear-gradient(90deg,rgba(225,29,72,0.08),transparent_34%,rgba(8,145,178,0.05))]"
-        )}
-      />
-
+    <div className="convo-auth-page fade-slide-enter relative flex min-h-[100dvh] w-full items-center justify-center overflow-hidden bg-background px-4 py-5 text-foreground sm:px-6">
       <main
         className="relative z-10 flex w-full items-center justify-center"
       >
       <motion.section
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         className="w-full"
       >
         <div
           data-auth-panel
-          className={cn(
-            "mx-auto w-full max-w-[420px] rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel-strong)] p-5 shadow-[var(--app-shadow)] backdrop-blur-xl sm:p-7",
-            isLightTheme ? "shadow-[0_24px_60px_rgba(16,24,40,0.10)]" : "shadow-[0_28px_70px_rgba(0,0,0,0.36)]"
-          )}
+          className="mx-auto w-full max-w-[420px] rounded-2xl border border-border bg-surface p-5 shadow-[var(--app-shadow)] sm:p-7"
         >
         <div className="mb-7 flex items-center justify-between gap-3">
           <BrandWordmark className="w-44" imageClassName="max-h-9" />
-          <button
-            type="button"
-            onClick={() => {
-              toggleTheme();
-              SoundManager.playUIClick();
-            }}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] text-[var(--app-text)] transition hover:bg-[var(--app-panel-strong)]"
-          >
-            {theme === "dark" ? (
-              <SunMedium aria-hidden="true" className="h-4 w-4" />
-            ) : (
-              <Moon aria-hidden="true" className="h-4 w-4" />
-            )}
-          </button>
+          <div className="inline-flex items-center rounded-xl border border-border bg-raised p-1" role="group" aria-label="Theme">
+            {([
+              { id: "light", label: "Light", Icon: SunMedium },
+              { id: "dark", label: "Dark", Icon: Moon },
+              { id: "system", label: "System", Icon: Monitor },
+            ] as const).map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setThemePreference(id);
+                  SoundManager.playUIClick();
+                }}
+                aria-label={`${label} theme`}
+                aria-pressed={themePreference === id}
+                title={label}
+                className={cn(
+                  "inline-flex h-8 w-8 items-center justify-center rounded-lg transition-[transform,opacity]",
+                  themePreference === id
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted hover:text-foreground"
+                )}
+              >
+                <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+              </button>
+            ))}
+          </div>
         </div>
         <div className="space-y-5 pt-0">
           <div>
-            <h1 className="text-3xl font-semibold leading-tight text-[var(--app-text)]">{authTitle}</h1>
-            <p className="mt-2 text-sm text-[var(--app-muted)]">Private conversations, in sync.</p>
+            <h1 className="text-3xl font-semibold leading-tight text-foreground">{authTitle}</h1>
+            <p className="mt-2 text-sm text-muted">Private conversations, in sync.</p>
             {isQrLoginMode ? (
-              <p className="mt-3 text-sm leading-6 text-[var(--app-muted)]">
+              <p className="mt-3 text-sm leading-6 text-muted">
                 Open ConvoSphere on a logged-in device, go to Linked devices and scan this code.
               </p>
             ) : null}
           </div>
 
             {isQrLoginMode ? (
-            <div className={cn("mx-auto aspect-square h-[20rem] w-[20rem] max-w-full rounded-2xl p-3 flex items-center justify-center", isLightTheme ? "bg-white border border-[var(--app-border)] shadow-sm" : "bg-[#162336] border border-[var(--app-border)] shadow-lg")}>
+            <div className="mx-auto flex aspect-square h-[20rem] w-[20rem] max-w-full items-center justify-center rounded-2xl border border-border bg-surface p-3 shadow-sm">
               {qrImageUrl ? (
-                <div className="relative h-full w-full flex items-center justify-center">
-                  <img src={qrImageUrl} alt="ConvoSphere QR login code" className="block h-full w-full object-contain rounded-xl" />
-                  <span className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl bg-white p-1.5 shadow-md">
-                    <img src="/logo.svg" alt="" className="h-full w-full object-contain" />
+                <div className="relative flex h-full w-full items-center justify-center">
+                  <img src={qrImageUrl} alt="ConvoSphere QR login code" loading="lazy" decoding="async" className="block h-full w-full rounded-xl object-contain" />
+                  <span className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border border-border bg-surface p-1.5 shadow-md">
+                    <img src="/logo.svg" alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
                   </span>
                 </div>
               ) : (
-                <div className="flex aspect-square items-center justify-center text-slate-500">
+                <div className="flex aspect-square items-center justify-center text-muted">
                   {isCreatingQr ? (
                     <LogoSpinner className="h-12 w-12" label="Creating QR login code" />
                   ) : (
@@ -648,7 +651,7 @@ export default function AuthPage({ initialMode = "login" }: { initialMode?: "log
           <button
             type="submit"
             disabled={loading}
-            className="button-accent mt-1 flex h-12 w-full items-center justify-center rounded-xl px-4 text-sm font-semibold text-white transition disabled:opacity-70 disabled:hover:scale-100"
+            className="button-accent mt-1 flex h-12 w-full items-center justify-center rounded-xl px-4 text-sm font-semibold text-primary-foreground transition disabled:opacity-70 disabled:hover:scale-100"
           >
             {loading
               ? "Please wait..."

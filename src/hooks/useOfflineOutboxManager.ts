@@ -201,17 +201,27 @@ export function useOfflineOutboxManager({
   useEffect(() => {
     if (!isOnline || offlineOutbox.length === 0) return;
     void drainOfflineOutbox();
-    const interval = window.setInterval(() => {
-      void drainOfflineOutbox();
-    }, 30000);
+    let interval: number | null = null;
+    const startPolling = () => {
+      if (document.visibilityState === "visible" && interval === null) {
+        interval = window.setInterval(() => {
+          void drainOfflineOutbox();
+        }, 30000);
+      }
+    };
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
         void drainOfflineOutbox();
+        startPolling();
+      } else if (interval !== null) {
+        window.clearInterval(interval);
+        interval = null;
       }
     };
+    startPolling();
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
-      window.clearInterval(interval);
+      if (interval !== null) window.clearInterval(interval);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [drainOfflineOutbox, isOnline, offlineOutbox.length]);

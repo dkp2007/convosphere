@@ -17,7 +17,7 @@ export default function BrandMark({
   imageClassName?: string;
 }) {
   return (
-    <div className={cn("inline-flex shrink-0 items-center justify-center rounded-xl bg-white p-1.5", sizeClasses[size], className)} aria-label="ConvoSphere">
+    <div className={cn("inline-flex shrink-0 items-center justify-center rounded-xl border border-border bg-surface p-1.5", sizeClasses[size], className)} aria-label="ConvoSphere">
       <img
         src="/logo.svg"
         alt="ConvoSphere logo"
@@ -25,7 +25,7 @@ export default function BrandMark({
         height={96}
         decoding="async"
         className={cn("h-full w-full object-contain", imageClassName)}
-      />
+       loading="lazy"/>
     </div>
   );
 }

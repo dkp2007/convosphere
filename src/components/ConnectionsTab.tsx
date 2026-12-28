@@ -170,7 +170,7 @@ export default function ConnectionsTab({
       <article className="glass-panel border border-app p-5">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-4">
-              <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[1rem] bg-[#ff0000] text-white shadow-[0_16px_40px_rgba(255,0,0,0.25)]">
+              <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[1rem] bg-danger text-danger-foreground">
                 <Youtube className="h-5 w-5" />
               </div>
               <div>
@@ -187,7 +187,7 @@ export default function ConnectionsTab({
           </div>
 
           {!backendUrl ? (
-            <div className="mt-5 border border-amber-300/20 bg-amber-300/10 p-4 text-sm text-amber-50">
+            <div className="mt-5 border border-accent/50 bg-accent p-4 text-sm text-accent-foreground">
               Add `VITE_SUPABASE_FUNCTIONS_URL` so this button can launch your YouTube OAuth route.
             </div>
           ) : (
@@ -215,7 +215,7 @@ export default function ConnectionsTab({
           )}
 
           {claimState === "loading" && (
-            <div className={"mt-4 inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-4 py-2 text-sm text-cyan-700"}>
+            <div className={"mt-4 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/15 px-4 py-2 text-sm text-primary"}>
               Connecting YouTube...
             </div>
           )}

@@ -43,12 +43,16 @@ export default function AudioWaveformPlayer({
         return;
       }
 
+      const styles = getComputedStyle(document.documentElement);
+      const waveColor = styles.getPropertyValue("--muted-text").trim() || "currentColor";
+      const progressColor = styles.getPropertyValue("--primary").trim() || "currentColor";
+
       const waveSurfer = WaveSurfer.create({
         container,
         url: audioUrl,
         height: 40,
-        waveColor: "rgba(107,114,128,0.28)",
-        progressColor: "#06b6d4",
+        waveColor,
+        progressColor,
         cursorWidth: 0,
         barWidth: 3,
         barGap: 2,
@@ -91,9 +95,10 @@ export default function AudioWaveformPlayer({
         onClick={() => {
           waveSurferRef.current?.playPause();
         }}
+        aria-label={isPlaying ? "Pause audio" : "Play audio"}
         className={cn(
-          "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--app-text)]",
-          accentClassName ?? ("bg-[var(--app-cyan)] shadow-[0_12px_28px_rgba(6,182,212,0.18)]")
+          "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground",
+          accentClassName
         )}
       >
         {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -101,7 +106,7 @@ export default function AudioWaveformPlayer({
 
       <div className="min-w-0 flex-1">
         <div ref={waveformRef} className="h-10 w-full overflow-hidden" />
-        <div className={cn("mt-2 flex items-center justify-between text-[11px] uppercase tracking-[0.18em]", "text-app-muted")}>
+        <div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-[0.18em] text-muted">
           <span>{formatDuration(currentTime)}</span>
           <span>{formatDuration(duration)}</span>
         </div>

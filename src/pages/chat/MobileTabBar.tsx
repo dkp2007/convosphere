@@ -19,7 +19,7 @@ export default function MobileTabBar({
   return (
     <nav
       className={cn(
-        "convo-mobile-dock fixed bottom-0 left-0 right-0 z-20 border-t border-app bg-nav px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(0,0,0,0.18)] backdrop-blur-xl lg:hidden",
+        "convo-mobile-dock fixed bottom-0 left-0 right-0 z-20 border-t border-border bg-surface px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden",
         hidden ? "hidden" : ""
       )}
     >
@@ -35,16 +35,16 @@ export default function MobileTabBar({
               SoundManager.playUIClick();
             }}
             className={cn(
-              "flex min-w-0 flex-col items-center gap-1 rounded-xl border px-0.5 py-2 text-[9px] tracking-normal transition-all sm:text-[10px] sm:uppercase sm:tracking-[0.08em]",
+                "flex min-w-0 flex-col items-center gap-1 rounded-lg border border-transparent px-0.5 py-2 text-[9px] tracking-normal transition-[background-color,color,transform] sm:text-[10px] sm:tracking-[0.04em]",
               activeTab === id
-                ? "border-transparent bg-[var(--app-accent)] text-white shadow-sm font-semibold"
-                : "border-transparent bg-transparent text-app-muted hover:bg-panel-soft hover:text-app"
+                ? "bg-primary/12 text-primary font-semibold"
+                : "bg-transparent text-muted hover:bg-raised hover:text-foreground"
             )}
           >
             <span className="relative inline-flex">
               <Icon aria-hidden="true" className="h-4 w-4" />
               {id === "calls" && missedCallCount > 0 ? (
-                <span className="absolute -right-3 -top-2 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#f15c6d] px-1 text-[9px] font-bold text-white">
+                <span className="absolute -right-3 -top-2 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-danger px-1 text-[9px] font-bold text-danger-foreground">
                   {missedCallCount > 9 ? "9+" : missedCallCount}
                 </span>
               ) : null}

@@ -132,7 +132,7 @@ export default function FriendsTab({
                   <button
                     type="button"
                     onClick={() => void onAcceptFriendRequest(item.request.id)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--app-accent)] text-white"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--app-accent)] text-primary-foreground"
                     aria-label="Accept request"
                   >
                     <Check className="h-4 w-4" />
@@ -180,7 +180,7 @@ export default function FriendsTab({
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate font-semibold text-app">{getDisplayName(candidate)}</p>
                     {candidate.id === user.id ? (
-                      <span className="border border-[rgba(10,160,255,0.24)] bg-[rgba(10,160,255,0.12)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-cyan-500">
+                      <span className="border border-primary/30 bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
                         You
                       </span>
                     ) : null}
@@ -257,7 +257,7 @@ export default function FriendsTab({
               type="button"
               aria-label="Add friend"
               onClick={() => onMobileAddFriendOpenChange(true)}
-              className="flex h-9 w-9 items-center justify-center gap-2 rounded-full bg-[var(--app-accent)] text-xs font-bold text-white shadow-md transition hover:brightness-110 sm:h-8 sm:w-auto sm:px-3 xl:hidden"
+              className="flex h-9 w-9 items-center justify-center gap-2 rounded-full bg-[var(--app-accent)] text-xs font-bold text-primary-foreground shadow-md transition hover:brightness-110 sm:h-8 sm:w-auto sm:px-3 xl:hidden"
             >
               <UserPlus2 className="h-4 w-4" />
               <span className="hidden sm:inline">Add</span>
@@ -299,7 +299,7 @@ export default function FriendsTab({
               <div className="flex min-w-0 flex-1 flex-col border-b border-app pb-3 pt-1">
                 <div className="flex items-center justify-between gap-3">
                   <span className="truncate font-medium text-app">{getDisplayName(friend)}</span>
-                  <span className={friend.isOnline ? "text-[11px] font-semibold text-emerald-500" : "text-[11px] text-app-muted"}>
+                  <span className={friend.isOnline ? "text-[11px] font-semibold text-primary" : "text-[11px] text-app-muted"}>
                     {friend.isOnline ? "Online" : "Offline"}
                   </span>
                 </div>
@@ -417,7 +417,7 @@ export default function FriendsTab({
                       <button
                         type="button"
                         onClick={() => void onBlockUser(selectedFriend)}
-                        className="inline-flex items-center gap-2 rounded-full bg-[var(--app-accent)] px-4 py-2 text-sm font-medium text-white transition hover:brightness-110"
+                        className="inline-flex items-center gap-2 rounded-full bg-[var(--app-accent)] px-4 py-2 text-sm font-medium text-primary-foreground transition hover:brightness-110"
                       >
                         <Ban className="h-4 w-4" />
                         Block contact
@@ -450,7 +450,7 @@ export default function FriendsTab({
                             className={cn(
                               "flex items-center justify-between border px-4 py-3 text-sm transition",
                               selected
-                                ? "border-[color:var(--app-cyan)] bg-[color:var(--app-cyan-soft)] text-white"
+                                ? "border-primary bg-primary text-primary-foreground"
                                 : "border-app bg-[var(--app-panel)] text-app"
                             )}
                           >

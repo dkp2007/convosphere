@@ -1,0 +1,204 @@
+/* ConvoCade friendly game table theme tokens & tactile object surfaces */
+
+.cc-root {
+  --cc-green: #163F35;
+  --cc-green-soft: #1f5447;
+  --cc-paper: #FBFCF8;
+  --cc-marigold: #F2A900;
+  --cc-tomato: #E5533D;
+  --cc-ink: #17211E;
+
+  /* Light table defaults */
+  --cc-table-bg: #EEF2EC;
+  --cc-table-card: #FFFFFF;
+  --cc-table-raised: #E5ECE6;
+  --cc-table-border: #CDD8D0;
+  --cc-table-text: #17211E;
+  --cc-table-muted: #4E5F58;
+  --cc-table-primary: #163F35;
+  --cc-table-on-primary: #FBFCF8;
+  --cc-table-shadow: 0 4px 0 #C3D0C6, 0 10px 24px rgba(23, 33, 30, 0.08);
+  --cc-tile-shadow: 0 5px 0 rgba(23, 33, 30, 0.16), 0 14px 28px rgba(23, 33, 30, 0.1);
+
+  /* Object-specific tactile palettes */
+  --cc-wood-frame: #5B3A24;
+  --cc-wood-frame-edge: #3E2515;
+  --cc-wood-light: #EAD3B1;
+  --cc-wood-dark: #9B6B43;
+  --cc-slate-bg: #1F322C;
+  --cc-slate-frame: #7A5438;
+  --cc-slate-line: rgba(251, 252, 248, 0.42);
+  --cc-chalk-x: #FBFCF8;
+  --cc-chalk-o: #F2A900;
+  --cc-sketch-paper: #FFFDF7;
+  --cc-sketch-rule: rgba(22, 63, 53, 0.11);
+  --cc-tile-bg: #FBFCF8;
+  --cc-tile-edge: #C9D3CB;
+
+  font-family: "Figtree", "DM Sans", sans-serif;
+  background-color: var(--cc-table-bg);
+  color: var(--cc-table-text);
+}
+
+html[data-theme="dark"] .cc-root,
+html.dark .cc-root,
+.cc-root[data-convocade-theme="dark"] {
+  --cc-table-bg: #0E1A16;
+  --cc-table-card: #162621;
+  --cc-table-raised: #1E322B;
+  --cc-table-border: #2C463C;
+  --cc-table-text: #EEF4F0;
+  --cc-table-muted: #A3B8AF;
+  --cc-table-primary: #5FC2A0;
+  --cc-table-on-primary: #0C1A15;
+  --cc-table-shadow: 0 4px 0 #09120F, 0 12px 28px rgba(0, 0, 0, 0.36);
+  --cc-tile-shadow: 0 5px 0 rgba(0, 0, 0, 0.38), 0 14px 28px rgba(0, 0, 0, 0.32);
+
+  --cc-wood-frame: #4B2F1D;
+  --cc-wood-frame-edge: #2C1A0E;
+  --cc-wood-light: #DFC59F;
+  --cc-wood-dark: #875B37;
+  --cc-slate-bg: #172722;
+  --cc-slate-frame: #6B472D;
+  --cc-sketch-paper: #F7F4EA;
+  --cc-tile-bg: #1D312A;
+  --cc-tile-edge: #0E1915;
+}
+
+.cc-display {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.cc-body {
+  font-family: "Figtree", "DM Sans", sans-serif;
+}
+
+/* Tactile card / game-box feel */
+.cc-card {
+  background-color: var(--cc-table-card);
+  border: 1.5px solid var(--cc-table-border);
+  box-shadow: var(--cc-table-shadow);
+}
+
+.cc-object-tile {
+  box-shadow: var(--cc-tile-shadow);
+}
+
+/* Chess wood grain surface (pure CSS, zero image overhead) */
+.cc-wood-frame {
+  background:
+    repeating-linear-gradient(
+      92deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 2px,
+      rgba(0, 0, 0, 0.05) 2px,
+      rgba(0, 0, 0, 0.05) 7px
+    ),
+    var(--cc-wood-frame);
+  border: 2px solid var(--cc-wood-frame-edge);
+  box-shadow: 0 7px 0 var(--cc-wood-frame-edge), 0 18px 34px rgba(0, 0, 0, 0.24);
+}
+
+.cc-wood-light {
+  background:
+    repeating-linear-gradient(
+      14deg,
+      rgba(155, 107, 67, 0.05) 0px,
+      rgba(155, 107, 67, 0.05) 1px,
+      transparent 1px,
+      transparent 8px
+    ),
+    var(--cc-wood-light);
+}
+
+.cc-wood-dark {
+  background:
+    repeating-linear-gradient(
+      14deg,
+      rgba(255, 255, 255, 0.035) 0px,
+      rgba(255, 255, 255, 0.035) 1px,
+      transparent 1px,
+      transparent 7px
+    ),
+    var(--cc-wood-dark);
+}
+
+/* Slate chalkboard surface */
+.cc-slate-board {
+  background:
+    radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.045), transparent 55%),
+    radial-gradient(circle at 80% 75%, rgba(255, 255, 255, 0.03), transparent 50%),
+    var(--cc-slate-bg);
+  border: 8px solid var(--cc-slate-frame);
+  box-shadow: 0 8px 0 #4B311F, 0 20px 36px rgba(0, 0, 0, 0.26);
+}
+
+/* Spiral paper sketchbook surface */
+.cc-sketchbook {
+  background-color: var(--cc-sketch-paper);
+  background-image: radial-gradient(var(--cc-sketch-rule) 1px, transparent 1px);
+  background-size: 18px 18px;
+  border: 2px solid #D8D1C0;
+  box-shadow: 0 6px 0 #C8C0AD, 0 18px 34px rgba(23, 33, 30, 0.16);
+}
+
+.cc-sketch-rings {
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0px,
+    transparent 16px,
+    #4E5F58 16px,
+    #4E5F58 24px,
+    transparent 24px,
+    transparent 38px
+  );
+}
+
+/* Chunky letter tile */
+.cc-letter-tile {
+  background-color: var(--cc-tile-bg);
+  border: 2px solid var(--cc-table-border);
+  box-shadow: 0 4px 0 var(--cc-tile-edge);
+  font-family: "Bricolage Grotesque", sans-serif;
+}
+
+.cc-letter-tile-exact {
+  background-color: #163F35;
+  border-color: #163F35;
+  color: #FBFCF8;
+  box-shadow: 0 4px 0 #0D2620;
+}
+
+.cc-letter-tile-present {
+  background-color: #F2A900;
+  border-color: #D19100;
+  color: #17211E;
+  box-shadow: 0 4px 0 #B37B00;
+}
+
+.cc-letter-tile-absent {
+  background-color: #52625C;
+  border-color: #414F4A;
+  color: #FBFCF8;
+  box-shadow: 0 4px 0 #313B38;
+}
+
+.cc-key-btn {
+  box-shadow: 0 3px 0 rgba(23, 33, 30, 0.22);
+}
+
+.cc-key-btn:active {
+  transform: translateY(2px);
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .cc-root *,
+  .cc-root *::before,
+  .cc-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

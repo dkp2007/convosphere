@@ -33,10 +33,22 @@ export default function StoryViewerOverlay({
   const authorName = story.author?.displayName || "Unknown";
 
   useEffect(() => {
-    const start = performance.now();
+    let start = performance.now();
     let animationFrame = 0;
+    let pausedAt: number | null = null;
 
     const animate = (time: number) => {
+      if (document.visibilityState !== "visible") {
+        pausedAt ??= time;
+        animationFrame = 0;
+        return;
+      }
+      if (pausedAt !== null) {
+        start += time - pausedAt;
+        pausedAt = null;
+        animationFrame = requestAnimationFrame(animate);
+        return;
+      }
       const currentProgress = Math.min(((time - start) / duration) * 100, 100);
       setProgress(currentProgress);
       if (currentProgress >= 100) {
@@ -46,8 +58,18 @@ export default function StoryViewerOverlay({
       animationFrame = requestAnimationFrame(animate);
     };
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible" && animationFrame === 0) {
+        animationFrame = requestAnimationFrame(animate);
+      }
+    };
+
     animationFrame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animationFrame);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      if (animationFrame) cancelAnimationFrame(animationFrame);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [duration, onClose, story.id]);
 
   return (
@@ -86,11 +108,11 @@ export default function StoryViewerOverlay({
       <div className="flex min-h-0 flex-1 items-center justify-center p-3 sm:p-5">
         <div className="relative h-full max-h-[760px] w-auto max-w-full aspect-[9/16] overflow-hidden border border-app bg-panel-strong shadow-[0_18px_50px_rgba(0,0,0,0.24)]">
           <StoryRenderer story={story} className="h-full w-full" showInteractiveOverlays={true} />
-          <div className="absolute inset-x-0 bottom-0 h-1 bg-black/30">
+          <div className="absolute inset-x-0 bottom-0 h-1 bg-background/85">
             <div className="h-full bg-[var(--app-cyan)]" style={{ width: `${progress}%` }} />
           </div>
           {story.caption ? (
-            <div className="absolute inset-x-3 bottom-4 border border-white/10 bg-black/42 px-3 py-2 text-xs leading-5 text-white backdrop-blur-sm">
+            <div className="absolute inset-x-3 bottom-4 border border-border bg-background/85 px-3 py-2 text-xs leading-5 text-foreground">
               {story.caption}
             </div>
           ) : null}

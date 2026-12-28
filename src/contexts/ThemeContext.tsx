@@ -1,13 +1,55 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
-import type { AppTheme } from "../lib/appTypes";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import type { AppTheme, ThemePreference } from "../lib/appTypes";
+
+const STORAGE_KEY = "convosphere-theme";
+const LIGHT_THEME_COLOR = "#FBFCF8";
+const DARK_THEME_COLOR = "#101D19";
 
 interface ThemeContextValue {
+  /** Resolved active theme: "light" or "dark". */
   theme: AppTheme;
-  setTheme: (theme: AppTheme) => void;
+  /** User preference: "light", "dark", or "system". */
+  themePreference: ThemePreference;
+  /** Sets the theme preference ("light" | "dark" | "system"). */
+  setTheme: (theme: ThemePreference) => void;
+  /** Sets the theme preference ("light" | "dark" | "system"). */
+  setThemePreference: (preference: ThemePreference) => void;
+  /** Toggles between light and dark explicitly. */
   toggleTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
+
+function readStoredPreference(): ThemePreference {
+  if (typeof window === "undefined") return "system";
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (stored === "light" || stored === "dark" || stored === "system") {
+      return stored;
+    }
+  } catch {
+    // Ignore storage errors in restricted browser contexts.
+  }
+  return "system";
+}
+
+function getSystemTheme(): AppTheme {
+  if (typeof window === "undefined" || !window.matchMedia) return "light";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function applyResolvedTheme(resolved: AppTheme, preference: ThemePreference) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.dataset.theme = resolved;
+  root.dataset.themePreference = preference;
+  root.classList.toggle("dark", resolved === "dark");
+  root.style.colorScheme = resolved;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute("content", resolved === "dark" ? DARK_THEME_COLOR : LIGHT_THEME_COLOR);
+  }
+}
 
 export function useThemeContext() {
   const context = useContext(ThemeContext);
@@ -18,45 +60,51 @@ export function useThemeContext() {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<AppTheme>(() => {
-    if (typeof window === "undefined") return "light";
-    const stored = localStorage.getItem("convosphere-theme");
-    if (stored === "light" || stored === "dark") return stored;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  });
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>(() => readStoredPreference());
+  const [systemTheme, setSystemTheme] = useState<AppTheme>(() => getSystemTheme());
+
+  const resolvedTheme: AppTheme = themePreference === "system" ? systemTheme : themePreference;
 
   useEffect(() => {
     try {
-      localStorage.setItem("convosphere-theme", theme);
+      window.localStorage.setItem(STORAGE_KEY, themePreference);
     } catch {
-      // Ignore storage errors in restricted iframe/browser modes
+      // Ignore storage errors in restricted iframe/browser modes.
     }
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.classList.toggle("dark", theme === "dark");
-    document.documentElement.style.colorScheme = theme;
-  }, [theme]);
+    applyResolvedTheme(resolvedTheme, themePreference);
+  }, [resolvedTheme, themePreference]);
 
-  // Listen to OS system theme changes if user hasn't explicitly locked preference or to track live changes
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !window.matchMedia) return;
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const handleChange = (event: MediaQueryListEvent) => {
-      const stored = localStorage.getItem("convosphere-theme");
-      // If user hasn't set an explicit preference in localStorage, auto-adapt
-      if (!stored) {
-        setThemeState(event.matches ? "dark" : "light");
-      }
+      setSystemTheme(event.matches ? "dark" : "light");
     };
     mediaQuery.addEventListener("change", handleChange);
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, []);
 
-  const setTheme = (nextTheme: AppTheme) => setThemeState(nextTheme);
-  const toggleTheme = () =>
-    setThemeState((current) => (current === "dark" ? "light" : "dark"));
+  const setThemePreference = useCallback((nextPreference: ThemePreference) => {
+    setThemePreferenceState(nextPreference);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setThemePreferenceState((current) => {
+      const active = current === "system" ? getSystemTheme() : current;
+      return active === "dark" ? "light" : "dark";
+    });
+  }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider
+      value={{
+        theme: resolvedTheme,
+        themePreference,
+        setTheme: setThemePreference,
+        setThemePreference,
+        toggleTheme,
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );

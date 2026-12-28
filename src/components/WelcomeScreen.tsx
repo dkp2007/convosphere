@@ -1,6 +1,5 @@
 import { motion } from "framer-motion";
 import BrandMark from "./BrandMark";
-import { useThemeContext } from "../contexts/ThemeContext";
 
 type WelcomeScreenProps = {
   onChoice: (mode: "login" | "signup") => void;
@@ -14,8 +13,6 @@ const features = [
 ] as const;
 
 export default function WelcomeScreen({ onChoice, reducedMotion }: WelcomeScreenProps) {
-  const { theme } = useThemeContext();
-  const isDark = theme === "dark";
   const transition = {
     duration: reducedMotion ? 0 : 0.25,
     ease: [0.22, 1, 0.36, 1] as const,
@@ -28,22 +25,22 @@ export default function WelcomeScreen({ onChoice, reducedMotion }: WelcomeScreen
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: reducedMotion ? 0 : -12 }}
       transition={transition}
-      className={isDark ? "min-h-[100dvh] bg-[#0f1724] text-[#f1f5f9]" : "min-h-[100dvh] bg-[#F1E6D2] text-[#1F2733]"}
+      className="min-h-[100dvh] bg-background text-foreground"
     >
       <div className="mx-auto flex min-h-[100dvh] w-full max-w-[1120px] flex-col px-6 py-7 sm:px-8 lg:px-10">
         <header className="flex items-center gap-3">
           <BrandMark size="sm" className="h-10 w-10" imageClassName="h-full w-full" />
-          <span className={isDark ? "font-display text-xl font-semibold text-[#f1f5f9]" : "font-display text-xl font-semibold text-[#1F2733]"}>
+          <span className="font-display text-xl font-semibold text-foreground">
             ConvoSphere
           </span>
         </header>
 
         <section className="grid flex-1 items-center gap-12 py-10 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-16">
           <div className="max-w-[620px]">
-            <h1 className={isDark ? "font-display text-[40px] font-semibold leading-[1.04] tracking-[-0.04em] text-[#f1f5f9] sm:text-[52px] lg:text-[64px]" : "font-display text-[40px] font-semibold leading-[1.04] tracking-[-0.04em] text-[#1F2733] sm:text-[52px] lg:text-[64px]"}>
+            <h1 className="font-display text-[40px] font-semibold leading-[1.04] tracking-[-0.04em] text-foreground sm:text-[52px] lg:text-[64px]">
               Private conversations, in sync.
             </h1>
-            <p className={isDark ? "mt-6 max-w-lg text-base leading-7 text-[#a7b3c4] sm:text-lg" : "mt-6 max-w-lg text-base leading-7 text-[#4A5260] sm:text-lg"}>
+            <p className="mt-6 max-w-lg text-base leading-7 text-muted sm:text-lg">
               One place to chat, call and play with your people. Free to use.
             </p>
 
@@ -51,14 +48,14 @@ export default function WelcomeScreen({ onChoice, reducedMotion }: WelcomeScreen
               <button
                 type="button"
                 onClick={() => onChoice("signup")}
-                className="inline-flex h-[52px] items-center justify-center rounded-[14px] bg-[#B93A24] px-6 text-sm font-semibold text-white transition hover:bg-[#a83220] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B93A24]"
+                className="inline-flex h-[52px] items-center justify-center rounded-[14px] bg-primary px-6 text-sm font-semibold text-primary-foreground transition-[transform,opacity] hover:opacity-92"
               >
                 Create account
               </button>
               <button
                 type="button"
                 onClick={() => onChoice("login")}
-                className={isDark ? "inline-flex h-[52px] items-center justify-center rounded-[14px] border border-[#31435c] bg-transparent px-6 text-sm font-semibold text-[#f1f5f9] transition hover:bg-[#182638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff7d93]" : "inline-flex h-[52px] items-center justify-center rounded-[14px] border border-[#E2D3B8] bg-transparent px-6 text-sm font-semibold text-[#1F2733] transition hover:bg-[#FFFDF7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B93A24]"}
+                className="inline-flex h-[52px] items-center justify-center rounded-[14px] border border-border bg-surface px-6 text-sm font-semibold text-foreground transition-[transform,opacity] hover:opacity-88"
               >
                 Log in
               </button>
@@ -67,35 +64,35 @@ export default function WelcomeScreen({ onChoice, reducedMotion }: WelcomeScreen
             <div className="mt-12 grid gap-6 sm:grid-cols-3 sm:gap-5">
               {features.map(([title, description]) => (
                 <div key={title}>
-                  <h2 className={isDark ? "font-display text-base font-semibold text-[#f1f5f9]" : "font-display text-base font-semibold text-[#1F2733]"}>{title}</h2>
-                  <p className={isDark ? "mt-2 text-sm leading-5 text-[#a7b3c4]" : "mt-2 text-sm leading-5 text-[#4A5260]"}>{description}</p>
+                  <h2 className="font-display text-base font-semibold text-foreground">{title}</h2>
+                  <p className="mt-2 text-sm leading-5 text-muted">{description}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div aria-hidden="true" className={isDark ? "mx-auto w-full max-w-[440px] rounded-[28px] border border-[#31435c] bg-[#182638] p-5 shadow-[0_24px_64px_rgba(0,0,0,0.24)]" : "mx-auto w-full max-w-[440px] rounded-[28px] border border-[#E2D3B8] bg-[#FFFDF7] p-5 shadow-[0_24px_64px_rgba(86,60,31,0.12)]"}>
-            <div className={isDark ? "flex items-center gap-3 border-b border-[#31435c] pb-4" : "flex items-center gap-3 border-b border-[#E2D3B8] pb-4"}>
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#B93A24] text-sm font-semibold text-white">W</div>
+          <div aria-hidden="true" className="mx-auto w-full max-w-[440px] rounded-[28px] border border-border bg-surface p-5 shadow-[var(--app-shadow)]">
+            <div className="flex items-center gap-3 border-b border-border pb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">W</div>
               <div>
-                <p className={isDark ? "font-display text-base font-semibold text-[#f1f5f9]" : "font-display text-base font-semibold text-[#1F2733]"}>Weekend plan</p>
-                <p className={isDark ? "mt-0.5 text-xs text-[#a7b3c4]" : "mt-0.5 text-xs text-[#4A5260]"}>4 people</p>
+                <p className="font-display text-base font-semibold text-foreground">Weekend plan</p>
+                <p className="mt-0.5 text-xs text-muted">4 people</p>
               </div>
             </div>
 
             <div className="space-y-3 py-5">
-              <p className={isDark ? "w-fit max-w-[82%] rounded-[16px] rounded-tl-sm bg-[#24344a] px-4 py-3 text-sm leading-5 text-[#f1f5f9]" : "w-fit max-w-[82%] rounded-[16px] rounded-tl-sm bg-[#F4EBDA] px-4 py-3 text-sm leading-5 text-[#1F2733]"}>Movie night on Saturday?</p>
-              <p className="ml-auto w-fit max-w-[82%] rounded-[16px] rounded-tr-sm bg-[#1F2733] px-4 py-3 text-sm leading-5 text-white">Yes! I&apos;ll bring snacks.</p>
-              <p className={isDark ? "w-fit max-w-[82%] rounded-[16px] rounded-tl-sm bg-[#24344a] px-4 py-3 text-sm leading-5 text-[#f1f5f9]" : "w-fit max-w-[82%] rounded-[16px] rounded-tl-sm bg-[#F4EBDA] px-4 py-3 text-sm leading-5 text-[#1F2733]"}>Chess while we wait for the others?</p>
-              <p className="ml-auto w-fit max-w-[82%] rounded-[16px] rounded-tr-sm bg-[#1F2733] px-4 py-3 text-sm leading-5 text-white">You&apos;re on.</p>
+              <p className="w-fit max-w-[82%] rounded-[16px] rounded-tl-sm bg-raised px-4 py-3 text-sm leading-5 text-foreground">Movie night on Saturday?</p>
+              <p className="ml-auto w-fit max-w-[82%] rounded-[16px] rounded-tr-sm bg-primary px-4 py-3 text-sm leading-5 text-primary-foreground">Yes! I&apos;ll bring snacks.</p>
+              <p className="w-fit max-w-[82%] rounded-[16px] rounded-tl-sm bg-raised px-4 py-3 text-sm leading-5 text-foreground">Chess while we wait for the others?</p>
+              <p className="ml-auto w-fit max-w-[82%] rounded-[16px] rounded-tr-sm bg-primary px-4 py-3 text-sm leading-5 text-primary-foreground">You&apos;re on.</p>
             </div>
           </div>
         </section>
 
-        <footer className={isDark ? "flex items-center justify-center gap-3 border-t border-[#31435c] pt-5 text-xs text-[#a7b3c4]" : "flex items-center justify-center gap-3 border-t border-[#E2D3B8] pt-5 text-xs text-[#4A5260]"}>
-          <a href="/terms-of-service.html" target="_blank" rel="noreferrer" className="transition hover:text-[#B93A24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B93A24]">Terms</a>
+        <footer className="flex items-center justify-center gap-3 border-t border-border pt-5 text-xs text-muted">
+          <a href="/terms-of-service.html" target="_blank" rel="noreferrer" className="transition-opacity hover:text-primary hover:opacity-85">Terms</a>
           <span aria-hidden="true">·</span>
-          <a href="/privacy-policy.html" target="_blank" rel="noreferrer" className="transition hover:text-[#B93A24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B93A24]">Privacy</a>
+          <a href="/privacy-policy.html" target="_blank" rel="noreferrer" className="transition-opacity hover:text-primary hover:opacity-85">Privacy</a>
         </footer>
       </div>
     </motion.main>

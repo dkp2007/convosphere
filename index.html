@@ -7,15 +7,45 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="ConvoSphere: Private conversations, in sync." />
     <meta name="keywords" content="chat, messaging, realtime, stories, social workspace" />
-    <meta name="theme-color" content="#f3ead8" />
+    <meta name="theme-color" content="#FBFCF8" />
     <title>ConvoSphere | Private conversations, in sync.</title>
+    <script>
+      (function () {
+        var STORAGE_KEY = "convosphere-theme";
+        var LIGHT_BG = "#FBFCF8";
+        var DARK_BG = "#101D19";
+        var pref = "system";
+        try {
+          var stored = window.localStorage.getItem(STORAGE_KEY);
+          if (stored === "light" || stored === "dark" || stored === "system") {
+            pref = stored;
+          }
+        } catch (e) {}
+        var resolved = pref;
+        if (pref === "system") {
+          resolved =
+            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+        }
+        var root = document.documentElement;
+        root.dataset.theme = resolved;
+        root.dataset.themePreference = pref;
+        root.classList.toggle("dark", resolved === "dark");
+        root.style.colorScheme = resolved;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute("content", resolved === "dark" ? DARK_BG : LIGHT_BG);
+        }
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="ConvoSphere" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" />
   </head>
   <body>
     <div id="root"></div>

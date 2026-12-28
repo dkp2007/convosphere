@@ -185,6 +185,10 @@ export function useQuery<T = unknown>(
       return;
     }
 
+    if (document.visibilityState === "hidden") {
+      return;
+    }
+
     let cancelled = false;
     const requestId = latestRequest.current + 1;
     latestRequest.current = requestId;
@@ -209,14 +213,13 @@ export function useQuery<T = unknown>(
     return () => {
       cancelled = true;
     };
-  }, [args, argsKey, reference, version]);
+  }, [argsKey, reference, version]);
 
   useEffect(() => {
     if (args === "skip" || !isFunctionReference(reference)) {
       return;
     }
 
-    const interval = window.setInterval(() => setVersion((current) => current + 1), refreshMs);
     const sessionToken = args && typeof args !== "string" && typeof args.sessionToken === "string" ? args.sessionToken : null;
     const socket = getRealtimeSocket(sessionToken);
     const refresh = (payload?: { paths?: string[]; chatId?: string }) => {
@@ -234,6 +237,23 @@ export function useQuery<T = unknown>(
         setVersion((current) => current + 1);
       }
     };
+    let interval: number | null = null;
+    const startPolling = () => {
+      if (document.visibilityState === "visible" && interval === null) {
+        interval = window.setInterval(() => setVersion((current) => current + 1), refreshMs);
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        setVersion((current) => current + 1);
+        startPolling();
+      } else if (interval !== null) {
+        window.clearInterval(interval);
+        interval = null;
+      }
+    };
+    startPolling();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     socket?.on("convosphere:invalidate", refresh);
     socket?.on("chat:message", chatRefresh);
     socket?.on("chat:receipt", chatRefresh);
@@ -241,13 +261,14 @@ export function useQuery<T = unknown>(
     socket?.emit("convosphere:watch", { path: reference.path, args });
 
     return () => {
-      window.clearInterval(interval);
+      if (interval !== null) window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       socket?.off("convosphere:invalidate", refresh);
       socket?.off("chat:message", chatRefresh);
       socket?.off("chat:receipt", chatRefresh);
       socket?.off("chat:typing", chatRefresh);
     };
-  }, [args, argsKey, reference, refreshMs]);
+  }, [argsKey, reference, refreshMs]);
 
   return data;
 }

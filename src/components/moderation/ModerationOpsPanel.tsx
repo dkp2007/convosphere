@@ -74,9 +74,9 @@ function formatTime(timestamp: number) {
 }
 
 function scoreClass(score: number) {
-  if (score >= 75) return "border-red-300 bg-red-50 text-red-700";
-  if (score >= 45) return "border-amber-300 bg-amber-50 text-amber-700";
-  return "border-emerald-200 bg-emerald-50 text-emerald-700";
+  if (score >= 75) return "border-danger/45 bg-danger/15 text-danger";
+  if (score >= 45) return "border-accent/50 bg-accent text-accent-foreground";
+  return "border-primary/40 bg-primary/15 text-primary";
 }
 
 export default function ModerationOpsPanel({ sessionToken, softButtonClass, insetCardClass }: Props) {

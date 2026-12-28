@@ -137,12 +137,12 @@ export default function MessageBody({
                   : "border border-app bg-panel-soft"
                 : own
                   ? "bg-[var(--app-panel)]/10"
-                  : "border border-white/10 bg-[var(--app-panel)]/[0.03]"
+                  : "border border-border bg-[var(--app-panel)]/[0.03]"
             )}
           >
             <p className={cn("text-[11px] uppercase tracking-[0.18em]", mutedTextColor)}>Shared contact</p>
             <p className="mt-2 text-base font-semibold">{getDisplayName(message.sharedContact)}</p>
-            <p className={cn("mt-1 text-sm", isLightTheme ? "text-app-muted" : own ? "text-white/85" : "text-slate-300")}>{message.sharedContact.email}</p>
+            <p className={cn("mt-1 text-sm", isLightTheme ? "text-app-muted" : own ? "text-foreground" : "text-muted")}>{message.sharedContact.email}</p>
             <p className={cn("mt-1 text-[11px] uppercase tracking-[0.18em]", mutedTextColor)}>
               ConvoNumber {message.sharedContact.virtualNumber}
             </p>
@@ -197,12 +197,7 @@ export default function MessageBody({
       return (
         <div className="space-y-2">
           <div
-            className={cn(
-              "px-3 py-3 backdrop-blur-md",
-              isLightTheme
-                ? "border border-app bg-[linear-gradient(145deg,rgba(255,255,255,0.98),rgba(245,245,245,0.92))] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_14px_30px_rgba(6,182,212,0.08)]"
-                : "border border-white/10 bg-[linear-gradient(145deg,rgba(255,255,255,0.07),rgba(0,0,0,0.22))] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
-            )}
+            className="rounded-xl border border-border bg-raised px-3 py-3"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -253,7 +248,7 @@ export default function MessageBody({
       return (
         <div className="space-y-2">
           {displayContent.startsWith("http") ? (
-            <img src={displayContent} alt="GIF" className="max-h-72 w-full rounded-md object-cover" />
+            <img src={displayContent} alt="GIF" className="max-h-72 w-full rounded-md object-cover"  loading="lazy" decoding="async"/>
           ) : (
             <div className="rounded-[1rem] border border-app bg-panel-soft px-4 py-5 text-center text-sm text-app-muted">
               {displayContent || "GIF"}
@@ -273,13 +268,13 @@ export default function MessageBody({
       }
       return (
         <div className="relative overflow-hidden rounded-md">
-          <img src={message.attachmentUrl} alt={message.fileName || "image"} className="max-h-72 w-full rounded-md object-cover" />
+          <img src={message.attachmentUrl} alt={message.fileName || "image"} className="max-h-72 w-full rounded-md object-cover"  loading="lazy" decoding="async"/>
           {mediaStatusLabel ? (
-            <div className="absolute left-1 top-1 rounded-full border border-app bg-[var(--app-panel)] px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-app-muted backdrop-blur-sm">
+            <div className="absolute left-1 top-1 rounded-full border border-app bg-[var(--app-panel)] px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-app-muted">
               {mediaStatusLabel}
             </div>
           ) : null}
-          <div className={cn("absolute bottom-1 right-1 rounded-full px-2 py-1 backdrop-blur-sm", "border border-app bg-[var(--app-panel)]")}>
+          <div className={cn("absolute bottom-1 right-1 rounded-full px-2 py-1", "border border-app bg-[var(--app-panel)]")}>
             {renderTimestamp()}
           </div>
         </div>
@@ -414,7 +409,7 @@ export default function MessageBody({
                 }
                 className={cn(
                   "inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em]",
-                  isSynced ? "bg-[var(--app-cyan)] text-white" : "border border-app bg-panel-soft text-app"
+                  isSynced ? "bg-[var(--app-cyan)] text-primary-foreground" : "border border-app bg-panel-soft text-app"
                 )}
               >
                 {isSynced ? <Radio className="h-3.5 w-3.5" /> : <Youtube className="h-3.5 w-3.5" />}
@@ -452,17 +447,12 @@ export default function MessageBody({
     <>
       {message.replyPreview ? (
         <div
-          className={cn(
-            "mb-1 flex cursor-pointer flex-col border px-2.5 py-2 shadow-[0_8px_20px_rgba(0,0,0,0.12)]",
-            own
-              ? "border-app bg-[linear-gradient(135deg,rgb(var(--app-cyan-rgb)/0.08),rgb(var(--app-accent-rgb)/0.08)),var(--app-panel)]"
-              : "border-app bg-[linear-gradient(135deg,rgb(var(--app-cyan-rgb)/0.08),rgba(255,255,255,0.02)),var(--app-panel)]"
-          )}
+          className="mb-1 flex cursor-pointer flex-col rounded-lg border border-border bg-raised px-2.5 py-2"
         >
-          <span className={cn("text-[13px] font-semibold", own ? ("text-[var(--app-accent)]") : "text-[var(--app-cyan)]")}>
+          <span className="text-[13px] font-semibold text-primary">
             {message.replyPreview.senderName}
           </span>
-          <span className={cn("mt-1 line-clamp-1 text-[13px]", isLightTheme ? "text-app-muted" : own ? "text-white/88" : "text-slate-400")}>{getReplyPreviewCopy(message)}</span>
+          <span className="mt-1 line-clamp-1 text-[13px] text-muted">{getReplyPreviewCopy(message)}</span>
         </div>
       ) : null}
 
@@ -471,9 +461,9 @@ export default function MessageBody({
       {translatedContent && translatedContent !== displayContent ? (
         <div
           className={cn(
-            "mt-2 rounded-[1rem] px-3.5 py-2.5 text-xs leading-5 backdrop-blur-[1px]",
+            "mt-2 rounded-[1rem] px-3.5 py-2.5 text-xs leading-5-[1px]",
             textCardClass,
-            isLightTheme ? "text-app-muted" : own ? "text-white/80" : "text-slate-400"
+            isLightTheme ? "text-app-muted" : own ? "text-foreground" : "text-muted"
           )}
         >
           <span className="mb-1 block text-[10px] uppercase tracking-[0.18em] opacity-65">Translated</span>

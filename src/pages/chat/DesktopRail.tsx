@@ -1,8 +1,9 @@
-import { Moon, Settings2, SunMedium } from "lucide-react";
+import { Monitor, Moon, Settings2, SunMedium } from "lucide-react";
 import Avatar from "../../components/Avatar";
 import BrandMark from "../../components/BrandMark";
 import { gameLibrary } from "../../components/convocade/data";
-import type { AppTheme, TabType, UserProfile } from "../../lib/appTypes";
+import { useThemeContext } from "../../contexts/ThemeContext";
+import type { AppTheme, TabType, ThemePreference, UserProfile } from "../../lib/appTypes";
 import { cn } from "../../utils/cn";
 import { SoundManager } from "../../utils/sounds";
 import { getDisplayName } from "../../utils/users";
@@ -20,24 +21,36 @@ type DesktopRailProps = {
   onToggleTheme: () => void;
 };
 
+const THEME_CYCLE: ThemePreference[] = ["light", "dark", "system"];
+
 export default function DesktopRail({
   activeTab,
   missedCallCount,
-  theme,
   user,
   minimizedGameIds,
   onTabChange,
   onRestoreMinimizedGame,
   onProfileOpen,
-  onToggleTheme,
 }: DesktopRailProps) {
+  const { themePreference, setThemePreference } = useThemeContext();
   const minimizedGames = gameLibrary.filter((game) => minimizedGameIds.includes(game.id));
 
+  const nextPreference = THEME_CYCLE[(THEME_CYCLE.indexOf(themePreference) + 1) % THEME_CYCLE.length];
+  const themeLabel =
+    themePreference === "light"
+      ? "Theme: Light (click for Dark)"
+      : themePreference === "dark"
+        ? "Theme: Dark (click for System)"
+        : "Theme: System (click for Light)";
+
   return (
-    <aside className="convo-desktop-rail relative z-30 hidden w-[88px] shrink-0 flex-col items-center justify-between border-r border-app bg-[var(--app-panel-strong)] px-3 py-4 lg:flex">
+    <aside className="convo-desktop-rail relative z-30 hidden w-[80px] shrink-0 flex-col items-center justify-between border-r border-border bg-surface px-2 py-4 lg:flex">
       <div className="flex min-h-0 w-full flex-col items-center gap-5">
-        <BrandMark size="sm" className="mb-1 h-11 w-11 rounded-xl bg-panel-soft p-1 shadow-none transition-transform hover:scale-105" imageClassName="h-full w-full object-contain" />
-        <div className="flex min-h-0 flex-1 flex-col items-center gap-2">
+        <div className="mb-1 flex flex-col items-center gap-1" title="ConvoSphere">
+          <BrandMark size="sm" className="h-10 w-10 rounded-xl border-0 bg-transparent p-0 transition-transform hover:scale-105" imageClassName="h-full w-full object-contain" />
+          <span className="font-display text-[9px] font-semibold tracking-[-0.03em] text-foreground">ConvoSphere</span>
+        </div>
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1.5">
           {desktopRailTabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -47,15 +60,17 @@ export default function DesktopRail({
               aria-current={activeTab === id ? "page" : undefined}
               onClick={() => onTabChange(id)}
               className={cn(
-                "group relative inline-flex h-12 w-12 items-center justify-center rounded-xl border transition-all duration-200",
+                "group relative inline-flex min-h-[54px] w-full flex-col items-center justify-center gap-1 rounded-lg border border-transparent px-1 text-[10px] font-semibold transition-[background-color,color,transform] duration-150",
                 activeTab === id
-                  ? "border-transparent bg-[var(--app-accent)] text-white shadow-md shadow-[var(--app-accent)]/25 dark:shadow-[0_0_18px_rgba(255,92,119,0.45)]"
-                  : "border-transparent text-app-muted hover:border-app hover:bg-panel-soft hover:text-app"
+                  ? "bg-primary/12 text-primary"
+                  : "text-muted hover:bg-raised hover:text-foreground"
               )}
             >
-              <Icon aria-hidden="true" className="h-[19px] w-[19px] transition-transform duration-150 group-hover:scale-110" />
+              {activeTab === id ? <span className="absolute left-0 h-7 w-0.5 rounded-r-full bg-primary" /> : null}
+              <Icon aria-hidden="true" className="h-[18px] w-[18px] transition-transform duration-150 group-hover:scale-105" />
+              <span className="truncate">{id === "stories" ? "Moments" : id === "features" ? "Games" : label}</span>
               {id === "calls" && missedCallCount > 0 ? (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#f15c6d] px-1 text-[10px] font-bold text-white shadow-sm">
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-danger-foreground">
                   {missedCallCount > 9 ? "9+" : missedCallCount}
                 </span>
               ) : null}
@@ -63,7 +78,7 @@ export default function DesktopRail({
           ))}
         </div>
         {minimizedGames.length ? (
-          <div className="flex w-full flex-col items-center gap-2 border-t border-app pt-3">
+          <div className="flex w-full flex-col items-center gap-2 border-t border-border pt-3">
             {minimizedGames.map((game) => {
               const Icon = game.icon;
               return (
@@ -73,46 +88,50 @@ export default function DesktopRail({
                   title={`Open ${game.title}`}
                   aria-label={`Open minimized ${game.title}`}
                   onClick={() => onRestoreMinimizedGame(game.id)}
-                  className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-app bg-panel-soft text-[var(--app-accent)] transition-all hover:scale-105 hover:bg-[var(--app-panel)] hover:text-app"
+                  className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface text-primary transition-[transform,opacity] hover:scale-105 hover:text-foreground"
                 >
                   <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
-                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[var(--app-accent)] ring-2 ring-[var(--app-panel-strong)]" />
+                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-raised" />
                 </button>
               );
             })}
           </div>
         ) : null}
       </div>
-      <div className="flex w-full flex-col items-center gap-2.5 border-t border-app pt-4">
+      <div className="flex w-full flex-col items-center gap-2.5 border-t border-border pt-4">
         <button
           type="button"
           title="Settings"
           aria-label="Settings"
           aria-current={activeTab === "settings" ? "page" : undefined}
           onClick={() => onTabChange("settings")}
-          className={cn(
-            "group relative inline-flex h-12 w-12 items-center justify-center rounded-xl border transition-all duration-200",
+            className={cn(
+              "group relative inline-flex min-h-[54px] w-full flex-col items-center justify-center gap-1 rounded-lg border border-transparent px-1 text-[10px] font-semibold transition-[background-color,color,transform] duration-150",
             activeTab === "settings"
-              ? "border-transparent bg-[var(--app-accent)] text-white shadow-md shadow-[var(--app-accent)]/25 dark:shadow-[0_0_18px_rgba(255,92,119,0.45)]"
-              : "border-transparent text-app-muted hover:border-app hover:bg-panel-soft hover:text-app"
+                ? "bg-primary/12 text-primary"
+                : "text-muted hover:bg-raised hover:text-foreground"
           )}
         >
-          <Settings2 aria-hidden="true" className="h-[19px] w-[19px] transition-transform duration-150 group-hover:rotate-45" />
+          {activeTab === "settings" ? <span className="absolute left-0 h-7 w-0.5 rounded-r-full bg-primary" /> : null}
+          <Settings2 aria-hidden="true" className="h-[18px] w-[18px] transition-transform duration-150 group-hover:rotate-12" />
+          <span>Settings</span>
         </button>
         <button
           type="button"
-          title={theme === "dark" ? "Switch to light mode (warm editorial)" : "Switch to dark mode (midnight sapphire)"}
-          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          title={themeLabel}
+          aria-label={themeLabel}
           onClick={() => {
-            onToggleTheme();
+            setThemePreference(nextPreference);
             SoundManager.playUIClick();
           }}
-          className="group relative inline-flex h-12 w-12 items-center justify-center rounded-xl border border-transparent text-app-muted transition-all duration-200 hover:border-app hover:bg-panel-soft hover:text-app active:scale-95"
+          className="group relative inline-flex h-12 w-12 items-center justify-center rounded-xl border border-transparent text-muted transition-[transform,opacity] duration-150 hover:border-border hover:bg-surface hover:text-foreground active:scale-95"
         >
-          {theme === "dark" ? (
-            <SunMedium aria-hidden="true" className="h-[19px] w-[19px] text-amber-400 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
+          {themePreference === "dark" ? (
+            <Moon aria-hidden="true" className="h-[19px] w-[19px] text-primary transition-transform duration-150 group-hover:scale-110" />
+          ) : themePreference === "light" ? (
+            <SunMedium aria-hidden="true" className="h-[19px] w-[19px] text-accent transition-transform duration-150 group-hover:scale-110" />
           ) : (
-            <Moon aria-hidden="true" className="h-[19px] w-[19px] text-[var(--app-cyan)] transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110" />
+            <Monitor aria-hidden="true" className="h-[19px] w-[19px] text-primary transition-transform duration-150 group-hover:scale-110" />
           )}
         </button>
         <button
@@ -120,7 +139,7 @@ export default function DesktopRail({
           title="Profile"
           aria-label="Profile"
           onClick={onProfileOpen}
-          className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-transparent transition hover:border-app hover:bg-panel-soft hover:scale-105"
+          className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-transparent transition-[transform,opacity] hover:border-border hover:bg-surface hover:scale-105"
         >
           <Avatar user={user} fallback={getDisplayName(user)} size="sm" />
         </button>
