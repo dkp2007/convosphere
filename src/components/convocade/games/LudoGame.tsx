@@ -140,7 +140,7 @@ export default function LudoGame({ feedback, playMode, playerCount }: Props) {
         </button>
       </div>
 
-      <div className="cc-card relative overflow-hidden rounded-[26px] border-2 p-2 sm:p-3" style={{ background: "linear-gradient(145deg, #FFF7E5, #EAF2E7)" }}>
+      <div className="cc-card relative mx-auto h-[min(100%,calc(100dvh-170px))] aspect-square max-w-full overflow-hidden rounded-[26px] border-2 bg-[var(--cc-table-card)] p-2 sm:p-3">
         <div className="grid aspect-square grid-cols-15 grid-rows-15 overflow-hidden rounded-[20px] border-[6px] border-[#163F35] bg-[#FBFCF8]" style={{ gridTemplateColumns: "repeat(15, minmax(0, 1fr))", gridTemplateRows: "repeat(15, minmax(0, 1fr))" }}>
           {Array.from({ length: 225 }, (_, index) => {
             const row = Math.floor(index / 15);

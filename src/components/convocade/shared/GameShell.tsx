@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowLeft, Minus, Smartphone, Timer, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Minus, Smartphone, Timer, Volume2, VolumeX, X } from "lucide-react";
 import type { GameFeedback } from "../feedback";
 import type { ConvoCadeConnectionState, ConvoCadePlayerInfo } from "../types";
 import GameStatusBanner from "./GameStatusBanner";
@@ -19,192 +19,41 @@ type GameShellProps = {
   footer?: ReactNode;
   onBackToLobby: () => void;
   onMinimize?: () => void;
+  onClose?: () => void;
   onRetryConnection?: () => void;
 };
 
 function formatClock(seconds: number) {
   const safe = Math.max(0, Math.floor(seconds));
-  const mins = Math.floor(safe / 60);
-  const secs = safe % 60;
-  return `${mins}:${secs.toString().padStart(2, "0")}`;
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
 }
 
-function PlayerChip({
-  player,
-  score,
-  isActive,
-  align,
-}: {
-  player: ConvoCadePlayerInfo;
-  score: number | string;
-  isActive: boolean;
-  align: "left" | "right";
-}) {
+function PlayerChip({ player, score, isActive, align }: { player: ConvoCadePlayerInfo; score: number | string; isActive: boolean; align: "left" | "right" }) {
   return (
-    <div
-      className={cn(
-        "flex min-w-0 items-center gap-2 rounded-2xl border-2 px-2.5 py-1.5 transition-[transform,opacity] sm:px-3 sm:py-2",
-        align === "right" && "flex-row-reverse text-right",
-        isActive
-          ? "border-[#F2A900] bg-[#163F35] text-[#FBFCF8]"
-          : "border-[var(--cc-table-border)] bg-[var(--cc-table-card)] text-[var(--cc-table-text)]"
-      )}
-    >
-      <div
-        className={cn(
-          "cc-display grid h-8 w-8 shrink-0 place-items-center rounded-xl text-xs font-extrabold",
-          isActive ? "bg-[#F2A900] text-[#17211E]" : "bg-[var(--cc-table-raised)] text-[var(--cc-table-text)]"
-        )}
-      >
-        {player.badge || player.name.slice(0, 1).toUpperCase()}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="cc-display truncate text-xs font-bold leading-tight sm:text-sm">{player.name}</p>
-        <p className={cn("text-[10px] font-semibold uppercase tracking-[0.1em]", isActive ? "text-[#F2A900]" : "text-[var(--cc-table-muted)]")}>
-          {isActive ? "Turn" : "Ready"}
-        </p>
-      </div>
-      <span className="cc-display shrink-0 text-base font-extrabold tabular-nums sm:text-lg">
-        {score}
-      </span>
+    <div className={cn("flex min-w-0 items-center gap-2 rounded-xl border px-2 py-1.5", align === "right" && "flex-row-reverse text-right", isActive ? "border-[#F2A900] bg-[#163F35] text-[#FBFCF8]" : "border-[var(--cc-table-border)] bg-[var(--cc-table-card)] text-[var(--cc-table-text)]")}>
+      <div className={cn("cc-display grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-extrabold", isActive ? "bg-[#F2A900] text-[#17211E]" : "bg-[var(--cc-table-raised)] text-[var(--cc-table-text)]")}>{player.badge || player.name.slice(0, 1).toUpperCase()}</div>
+      <div className="min-w-0 flex-1"><p className="cc-display truncate text-xs font-bold leading-tight">{player.name}</p><p className={cn("text-[10px] font-semibold uppercase tracking-[.1em]", isActive ? "text-[#F2A900]" : "text-[var(--cc-table-muted)]")}>{isActive ? "Turn" : "Ready"}</p></div>
+      <span className="cc-display shrink-0 text-base font-extrabold tabular-nums">{score}</span>
     </div>
   );
 }
 
-export default function GameShell({
-  title,
-  subtitle,
-  players,
-  activePlayerId,
-  scores,
-  turnLabel,
-  timerSeconds,
-  connectionState = "connected",
-  feedback,
-  children,
-  footer,
-  onBackToLobby,
-  onMinimize,
-  onRetryConnection,
-}: GameShellProps) {
+export default function GameShell({ title, subtitle, players, activePlayerId, scores, turnLabel, timerSeconds, connectionState = "connected", feedback, children, footer, onBackToLobby, onMinimize, onClose, onRetryConnection }: GameShellProps) {
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--cc-table-bg)] text-[var(--cc-table-text)]">
-      {/* Compact top bar */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--cc-table-border)] bg-[var(--cc-table-card)] px-3 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              feedback.playTap();
-              onBackToLobby();
-            }}
-            aria-label="Back to lobby"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-[var(--cc-table-border)] bg-[var(--cc-table-bg)] text-[var(--cc-table-text)] transition-[transform,opacity] hover:opacity-85"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <div className="min-w-0">
-            <h1 className="cc-display truncate text-base font-extrabold leading-tight">{title}</h1>
-            {subtitle ? <p className="truncate text-[11px] text-[var(--cc-table-muted)]">{subtitle}</p> : null}
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          <span className="cc-display inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[var(--cc-table-border)] bg-[var(--cc-table-raised)] px-2.5 text-xs font-bold tabular-nums text-[var(--cc-table-text)]">
-            <Timer className="h-3.5 w-3.5 text-[#E5533D]" aria-hidden="true" />
-            {formatClock(timerSeconds)}
-          </span>
-          <button
-            type="button"
-            onClick={feedback.toggleSound}
-            aria-pressed={feedback.soundEnabled}
-            aria-label={feedback.soundEnabled ? "Mute sound" : "Enable sound"}
-            className={cn(
-              "grid h-10 w-10 place-items-center rounded-xl border-2 transition-[transform,opacity]",
-              feedback.soundEnabled
-                ? "border-[#163F35] bg-[#163F35] text-[#FBFCF8]"
-                : "border-[var(--cc-table-border)] bg-[var(--cc-table-bg)] text-[var(--cc-table-muted)]"
-            )}
-          >
-            {feedback.soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-          </button>
-          <button
-            type="button"
-            onClick={feedback.toggleVibration}
-            aria-pressed={feedback.vibrationEnabled}
-            aria-label={feedback.vibrationEnabled ? "Disable vibration" : "Enable vibration"}
-            className={cn(
-              "grid h-10 w-10 place-items-center rounded-xl border-2 transition-[transform,opacity]",
-              feedback.vibrationEnabled
-                ? "border-[#F2A900] bg-[#F2A900] text-[#17211E]"
-                : "border-[var(--cc-table-border)] bg-[var(--cc-table-bg)] text-[var(--cc-table-muted)]"
-            )}
-          >
-            <Smartphone className="h-4 w-4" />
-          </button>
-          {onMinimize ? (
-            <button
-              type="button"
-              onClick={() => {
-                feedback.playTap();
-                onMinimize();
-              }}
-              aria-label="Minimize game"
-              className="grid h-10 w-10 place-items-center rounded-xl border-2 border-[var(--cc-table-border)] bg-[var(--cc-table-bg)] text-[var(--cc-table-text)] transition-[transform,opacity] hover:opacity-85"
-            >
-              <Minus className="h-4 w-4" />
-            </button>
-          ) : null}
-        </div>
+    <div className="flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden bg-[var(--cc-table-bg)] pb-[env(safe-area-inset-bottom)] text-[var(--cc-table-text)]">
+      <header className="flex h-[56px] shrink-0 items-center justify-between gap-2 border-b border-[var(--cc-table-border)] bg-[var(--cc-table-card)] px-2 pt-[env(safe-area-inset-top)] sm:px-4">
+        <div className="flex min-w-0 items-center gap-2"><button type="button" onClick={() => { feedback.playTap(); onBackToLobby(); }} aria-label="Back to lobby" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--cc-table-border)] bg-[var(--cc-table-bg)] text-[var(--cc-table-text)] transition hover:bg-[var(--cc-table-raised)] active:translate-y-px"><ArrowLeft className="h-4 w-4" /></button><div className="min-w-0"><h1 className="cc-display truncate text-sm font-extrabold leading-tight sm:text-base">{title}</h1>{subtitle ? <p className="hidden truncate text-[11px] text-[var(--cc-table-muted)] sm:block">{subtitle}</p> : null}</div></div>
+        <div className="flex shrink-0 items-center gap-1"><span className="cc-display inline-flex h-9 items-center gap-1 rounded-lg border border-[var(--cc-table-border)] bg-[var(--cc-table-raised)] px-2 text-xs font-bold tabular-nums"><Timer className="h-3.5 w-3.5 text-[#E5533D]" />{formatClock(timerSeconds)}</span><button type="button" onClick={feedback.toggleSound} aria-label={feedback.soundEnabled ? "Mute sound" : "Enable sound"} className={cn("grid h-9 w-9 place-items-center rounded-lg border", feedback.soundEnabled ? "border-[#163F35] bg-[#163F35] text-[#FBFCF8]" : "border-[var(--cc-table-border)] text-[var(--cc-table-muted)]")}>{feedback.soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}</button><button type="button" onClick={feedback.toggleVibration} aria-label={feedback.vibrationEnabled ? "Disable vibration" : "Enable vibration"} className={cn("grid h-9 w-9 place-items-center rounded-lg border", feedback.vibrationEnabled ? "border-[#F2A900] bg-[#F2A900] text-[#17211E]" : "border-[var(--cc-table-border)] text-[var(--cc-table-muted)]")}><Smartphone className="h-4 w-4" /></button>{onMinimize ? <button type="button" onClick={() => { feedback.playTap(); onMinimize(); }} aria-label="Minimize game" className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--cc-table-border)] text-[var(--cc-table-muted)]"><Minus className="h-4 w-4" /></button> : null}{onClose ? <button type="button" onClick={onClose} aria-label="Close game" className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--cc-table-border)] text-[var(--cc-table-muted)]"><X className="h-4 w-4" /></button> : null}</div>
       </header>
 
-      {/* Players, score & turn strip */}
-      <div className="shrink-0 px-3 pt-2.5 sm:px-5">
-        <div className="mx-auto grid w-full max-w-4xl grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <PlayerChip
-            player={players[0]}
-            score={scores[0]}
-            isActive={activePlayerId === players[0].id}
-            align="left"
-          />
-          <span className="cc-display hidden rounded-full bg-[var(--cc-table-card)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--cc-table-muted)] sm:inline-flex">
-            {turnLabel}
-          </span>
-          <PlayerChip
-            player={players[1]}
-            score={scores[1]}
-            isActive={activePlayerId === players[1].id}
-            align="right"
-          />
-        </div>
-        <p className="mt-1.5 text-center text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--cc-table-muted)] sm:hidden">
-          {turnLabel}
-        </p>
-        {connectionState !== "connected" ? (
-          <div className="mx-auto mt-2 w-full max-w-4xl">
-            <GameStatusBanner
-              state={connectionState}
-              opponentName={players[1].name}
-              onRetry={onRetryConnection}
-              onReturnLobby={onBackToLobby}
-            />
-          </div>
-        ) : null}
+      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-1 px-2 py-1.5 sm:px-4 lg:grid-cols-[minmax(140px,180px)_minmax(0,1fr)_minmax(140px,180px)] lg:grid-rows-1 lg:gap-4 lg:py-3">
+        <aside className="order-1 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 lg:flex lg:flex-col lg:justify-center lg:gap-2"><PlayerChip player={players[0]} score={scores[0]} isActive={activePlayerId === players[0].id} align="left" /><span className="cc-display rounded-full px-2 text-center text-[10px] font-bold uppercase tracking-[.1em] text-[var(--cc-table-muted)] lg:hidden">{turnLabel}</span><div className="lg:hidden"><PlayerChip player={players[1]} score={scores[1]} isActive={activePlayerId === players[1].id} align="right" /></div><div className="hidden lg:block"><PlayerChip player={players[1]} score={scores[1]} isActive={activePlayerId === players[1].id} align="left" /></div></aside>
+        <main className="order-2 min-h-0 min-w-0 overflow-hidden"><div className="flex h-full min-h-0 min-w-0 items-center justify-center">{children}</div></main>
+        <aside className="order-3 hidden min-h-0 flex-col justify-center gap-3 lg:flex"><div className="rounded-xl border border-[var(--cc-table-border)] bg-[var(--cc-table-card)] px-3 py-2 text-center"><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[var(--cc-table-muted)]">Turn</p><p className="cc-display mt-1 text-sm font-extrabold">{turnLabel}</p></div>{connectionState !== "connected" ? <GameStatusBanner state={connectionState} opponentName={players[1].name} onRetry={onRetryConnection} onReturnLobby={onBackToLobby} /> : null}</aside>
       </div>
 
-      {/* Main board stage — gets the majority of viewport space */}
-      <main className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-3 py-2.5 sm:px-5 sm:py-4">
-        {children}
-      </main>
-
-      {/* Optional compact controls footer */}
-      {footer ? (
-        <footer className="shrink-0 border-t border-[var(--cc-table-border)] bg-[var(--cc-table-card)] px-3 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-5">
-          <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-center gap-2">
-            {footer}
-          </div>
-        </footer>
-      ) : null}
+      {connectionState !== "connected" ? <div className="shrink-0 px-2 pb-1 lg:hidden"><GameStatusBanner state={connectionState} opponentName={players[1].name} onRetry={onRetryConnection} onReturnLobby={onBackToLobby} /></div> : null}
+      {footer ? <footer className="flex min-h-[56px] shrink-0 items-center justify-center border-t border-[var(--cc-table-border)] bg-[var(--cc-table-card)] px-2 py-2 sm:px-4"><div className="flex w-full max-w-4xl items-center justify-center gap-2 overflow-hidden">{footer}</div></footer> : null}
     </div>
   );
 }
